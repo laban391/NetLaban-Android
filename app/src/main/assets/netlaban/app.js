@@ -1,11 +1,11 @@
+
 // app.js — App Logic & UI
 (() => {
-  // Supabase-backed authentication. The publishable key is intended for browser use;
-  // database access must still be protected by Row Level Security policies.
   const supabaseClient = window.supabase.createClient(
     window.NETLABAN_SUPABASE_URL,
     window.NETLABAN_SUPABASE_KEY
   );
+
   const authView = document.getElementById('view-auth');
   const authForm = document.getElementById('authForm');
   const authTabs = document.querySelectorAll('.auth-tab');
@@ -18,147 +18,213 @@
   const authSubmit = document.getElementById('authSubmit');
   const authMessage = document.getElementById('authMessage');
   const nav = document.querySelector('.bottom-nav');
+
   let authMode = 'login';
   let currentProfile = null;
   let pendingEmailChange = '';
 
   function setAuthMode(mode) {
     authMode = mode;
-    authTabs.forEach(tab => tab.classList.toggle('active', tab.dataset.authMode === mode));
+    authTabs.forEach(tab =>
+      tab.classList.toggle('active', tab.dataset.authMode === mode)
+    );
+
     const signup = mode === 'signup';
     authNameWrap.classList.toggle('hidden', !signup);
     authName.required = signup;
     authPassword.autocomplete = signup ? 'new-password' : 'current-password';
     authHeading.textContent = signup ? 'Create your account' : 'Welcome back';
-    authIntro.textContent = signup ? 'Join NetLaban and make your watchlist yours.' : 'Log in to continue to NetLaban.';
+    authIntro.textContent = signup
+      ? 'Join NetLaban and make your watchlist yours.'
+      : 'Log in to continue to NetLaban.';
     authSubmit.textContent = signup ? 'Create account' : 'Log in';
     authMessage.textContent = '';
   }
 
   function enterApp(profile) {
-    currentProfile = { name: profile.name || '', email: profile.email || '' };
+    currentProfile = {
+      name: profile.name || '',
+      email: profile.email || ''
+    };
     authView.classList.remove('active');
     nav.style.display = 'flex';
     showView('home');
     if (typeof renderProfile === 'function') renderProfile();
   }
 
-  authTabs.forEach(tab => tab.addEventListener('click', () => setAuthMode(tab.dataset.authMode)));
+  authTabs.forEach(tab =>
+    tab.addEventListener('click', () => setAuthMode(tab.dataset.authMode))
+  );
+
   authForm.addEventListener('submit', async event => {
     event.preventDefault();
     authMessage.textContent = '';
     authSubmit.disabled = true;
+
     const email = authEmail.value.trim().toLowerCase();
     const password = authPassword.value;
+
     try {
       if (authMode === 'signup') {
         const name = authName.value.trim();
-        if (!name) { authMessage.textContent = 'Please enter your name.'; return; }
+
+        if (!name) {
+          authMessage.textContent = 'Please enter your name.';
+          return;
+        }
+
         const { data, error } = await supabaseClient.auth.signUp({
-          email, password,
+          email,
+          password,
           options: { data: { full_name: name } }
         });
+
         if (error) throw error;
+
         if (data.session) {
           enterApp({ name, email });
           showToast('Welcome to NetLaban!');
         } else {
-          authMessage.textContent = 'Check your email for the confirmation message, then log in to NetLaban.';
+          authMessage.textContent =
+            'Check your email for the confirmation message, then log in to NetLaban.';
         }
       } else {
-        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        const { data, error } =
+          await supabaseClient.auth.signInWithPassword({ email, password });
+
         if (error) throw error;
+
         const user = data.user;
-        enterApp({ name: user.user_metadata?.full_name || user.user_metadata?.name || '', email: user.email || email });
+        enterApp({
+          name: user.user_metadata?.full_name || user.user_metadata?.name || '',
+          email: user.email || email
+        });
         showToast('Welcome back!');
       }
+
       authForm.reset();
     } catch (error) {
-      authMessage.textContent = error.message || 'Could not complete sign-in. Please try again.';
+      authMessage.textContent =
+        error.message || 'Could not complete sign-in. Please try again.';
     } finally {
       authSubmit.disabled = false;
     }
   });
 
   const views = {
-    home:      document.getElementById('view-home'),
-    search:    document.getElementById('view-search'),
+    home: document.getElementById('view-home'),
+    search: document.getElementById('view-search'),
     downloads: document.getElementById('view-downloads'),
     favorites: document.getElementById('view-favorites'),
-    profile:   document.getElementById('view-profile'),
-    player:    document.getElementById('view-player')
+    profile: document.getElementById('view-profile'),
+    player: document.getElementById('view-player')
   };
+
   const navBtns = document.querySelectorAll('.nav-btn');
   nav.style.display = 'none';
+
   supabaseClient.auth.getSession().then(({ data }) => {
     const user = data.session?.user;
-    if (user) enterApp({ name: user.user_metadata?.full_name || user.user_metadata?.name || '', email: user.email || '' });
-    else { authView.classList.add('active'); nav.style.display = 'none'; }
-  }).catch(() => { authView.classList.add('active'); nav.style.display = 'none'; });
+
+    if (user) {
+      enterApp({
+        name: user.user_metadata?.full_name || user.user_metadata?.name || '',
+        email: user.email || ''
+      });
+    } else {
+      authView.classList.add('active');
+      nav.style.display = 'none';
+    }
+  }).catch(() => {
+    authView.classList.add('active');
+    nav.style.display = 'none';
+  });
+
   supabaseClient.auth.onAuthStateChange((_event, session) => {
     if (session?.user) {
       const user = session.user;
-      currentProfile = { name: user.user_metadata?.full_name || user.user_metadata?.name || '', email: user.email || '' };
+      currentProfile = {
+        name: user.user_metadata?.full_name || user.user_metadata?.name || '',
+        email: user.email || ''
+      };
     }
   });
 
   function showView(name) {
-    Object.entries(views).forEach(([k, el]) => el.classList.toggle('active', k === name));
-    navBtns.forEach(b => b.classList.toggle('active', b.dataset.route === name));
+    Object.entries(views).forEach(([key, element]) => {
+      element.classList.toggle('active', key === name);
+    });
+
+    navBtns.forEach(button =>
+      button.classList.toggle('active', button.dataset.route === name)
+    );
+
     window.scrollTo(0, 0);
   }
 
-  navBtns.forEach(btn => {
-    btn.onclick = () => {
+  navBtns.forEach(button => {
+    button.onclick = () => {
       if (views.player.classList.contains('active')) {
         clearPlayerSource();
       }
-      showView(btn.dataset.route);
+      showView(button.dataset.route);
     };
   });
 
-  // Toast
+  // Toast messages
   let toastTimer;
-  window.showToast = (msg) => {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.remove('hidden');
+
+  window.showToast = message => {
+    const element = document.getElementById('toast');
+    element.textContent = message;
+    element.classList.remove('hidden');
+
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
+    toastTimer = setTimeout(
+      () => element.classList.add('hidden'),
+      2000
+    );
   };
 
-  // Card Builder
+  // Movie cards
   function makePosterCard(movie) {
     const card = document.createElement('div');
     card.className = 'poster-card';
-    
-    const img = document.createElement('img');
-    img.loading = 'lazy';
-    img.src = movie.poster || 'https://placehold.co/300x450/171717/ffffff?text=No+Poster';
-    img.alt = movie.title;
-    
+
+    const image = document.createElement('img');
+    image.loading = 'lazy';
+    image.src =
+      movie.poster ||
+      'https://placehold.co/300x450/171717/ffffff?text=No+Poster';
+    image.alt = movie.title;
+
     const title = document.createElement('div');
     title.className = 'pc-title';
     title.textContent = movie.title;
 
-    card.appendChild(img);
+    card.appendChild(image);
     card.appendChild(title);
     card.onclick = () => openMovie(movie);
+
     return card;
   }
 
   function renderRow(containerId, movies) {
-    const el = document.getElementById(containerId);
-    el.innerHTML = '';
+    const element = document.getElementById(containerId);
+    element.innerHTML = '';
+
     if (!movies || !movies.length) {
-      el.innerHTML = '<p style="color:#666;font-size:0.8rem;padding:8px 0">No movies found</p>';
+      element.innerHTML =
+        '<p style="color:#666;font-size:0.8rem;padding:8px 0">No movies found</p>';
       return;
     }
-    movies.forEach(m => el.appendChild(makePosterCard(m)));
+
+    movies.forEach(movie =>
+      element.appendChild(makePosterCard(movie))
+    );
   }
 
-  // A real Mux test asset uploaded by the app owner. This is a test stream,
-  // not a licensed commercial movie catalogue entry.
+  // Mux test video
   const muxTestMovie = {
     id: 'netlaban-mux-test',
     title: 'NetLaban Streaming Test',
@@ -178,17 +244,25 @@
   }
 
   function renderSkeletons(containerId, count = 5) {
-    const el = document.getElementById(containerId);
-    el.innerHTML = '';
+    const element = document.getElementById(containerId);
+    element.innerHTML = '';
+
     for (let i = 0; i < count; i++) {
-      const sk = document.createElement('div');
-      sk.className = 'skeleton';
-      el.appendChild(sk);
+      const skeleton = document.createElement('div');
+      skeleton.className = 'skeleton';
+      element.appendChild(skeleton);
     }
   }
 
   async function loadHome() {
-    ['row-trending','row-toprated','row-upcoming','row-african','row-tv','row-documentaries'].forEach(id => renderSkeletons(id));
+    [
+      'row-trending',
+      'row-toprated',
+      'row-upcoming',
+      'row-african',
+      'row-tv',
+      'row-documentaries'
+    ].forEach(id => renderSkeletons(id));
 
     const rows = await API.getHomeRows();
 
@@ -208,74 +282,155 @@
 
   searchInput.addEventListener('input', () => {
     clearTimeout(searchTimer);
-    const q = searchInput.value.trim();
-    if (!q) {
+
+    const query = searchInput.value.trim();
+
+    if (!query) {
       searchResults.innerHTML = '';
       searchEmpty.classList.remove('hidden');
       return;
     }
+
     searchEmpty.classList.add('hidden');
     searchTimer = setTimeout(runSearch, 500);
   });
 
-  let searchPage = 1, searchTotalPages = 1, lastSearch = '';
-  async function runSearch(append=false) {
-    const q = searchInput.value.trim();
-    if (!q) return;
-    if (!append) { searchPage = 1; lastSearch = q; searchResults.innerHTML = ''; }
+  let searchPage = 1;
+  let searchTotalPages = 1;
+
+  async function runSearch(append = false) {
+    const query = searchInput.value.trim();
+    if (!query) return;
+
+    if (!append) {
+      searchPage = 1;
+      searchResults.innerHTML = '';
+    }
+
     searchEmpty.classList.add('hidden');
+
     try {
-      const data = await API.search(q, searchPage);
+      const data = await API.search(query, searchPage);
       searchTotalPages = data.totalPages;
+
       if (!append) searchResults.innerHTML = '';
-      data.results.forEach(m => searchResults.appendChild(makePosterCard(m)));
+
+      data.results.forEach(movie =>
+        searchResults.appendChild(makePosterCard(movie))
+      );
+
       if (!data.results.length && !append) {
         searchEmpty.textContent = 'No matching titles found';
         searchEmpty.classList.remove('hidden');
       }
+
       let more = document.getElementById('searchMore');
-      if (!more) { more = document.createElement('button'); more.id='searchMore'; more.className='action-btn load-more'; more.textContent='Load more results'; searchResults.after(more); more.onclick=async()=>{ if(searchPage<searchTotalPages){searchPage++; await runSearch(true);} }; }
-      more.classList.toggle('hidden', searchPage >= searchTotalPages);
-    } catch (e) {
-      searchEmpty.textContent = 'Could not load catalogue. Check your internet connection and try again.';
+
+      if (!more) {
+        more = document.createElement('button');
+        more.id = 'searchMore';
+        more.className = 'action-btn load-more';
+        more.textContent = 'Load more results';
+
+        searchResults.after(more);
+
+        more.onclick = async () => {
+          if (searchPage < searchTotalPages) {
+            searchPage++;
+            await runSearch(true);
+          }
+        };
+      }
+
+      more.classList.toggle(
+        'hidden',
+        searchPage >= searchTotalPages
+      );
+    } catch (error) {
+      searchEmpty.textContent =
+        'Could not load catalogue. Check your internet connection and try again.';
       searchEmpty.classList.remove('hidden');
     }
   }
 
-  // Worldwide catalogue: genre filters + real API pagination
+  // Worldwide catalogue
   const catalogGrid = document.getElementById('catalogGrid');
   const catalogStatus = document.getElementById('catalogStatus');
   const loadMoreBtn = document.getElementById('loadMoreBtn');
   const genreFilters = document.getElementById('genreFilters');
-  let catalogPage = 1, catalogTotalPages = 1, activeGenre = '';
+
+  let catalogPage = 1;
+  let catalogTotalPages = 1;
+  let activeGenre = '';
+
   function buildGenreFilters() {
-    const all = [{id:'',name:'All movies'}, ...API.genres];
-    all.forEach(g => {
-      const b=document.createElement('button'); b.className='genre-chip'+(g.id===''?' active':'');
-      b.textContent=g.name; b.dataset.genre=g.id;
-      b.onclick=()=>{ activeGenre=String(g.id); catalogPage=1;
-        genreFilters.querySelectorAll('.genre-chip').forEach(x=>x.classList.toggle('active',x===b));
+    const allGenres = [
+      { id: '', name: 'All movies' },
+      ...API.genres
+    ];
+
+    allGenres.forEach(genre => {
+      const button = document.createElement('button');
+      button.className =
+        'genre-chip' + (genre.id === '' ? ' active' : '');
+      button.textContent = genre.name;
+      button.dataset.genre = genre.id;
+
+      button.onclick = () => {
+        activeGenre = String(genre.id);
+        catalogPage = 1;
+
+        genreFilters.querySelectorAll('.genre-chip').forEach(item => {
+          item.classList.toggle('active', item === button);
+        });
+
         loadCatalogue(false);
       };
-      genreFilters.appendChild(b);
+
+      genreFilters.appendChild(button);
     });
   }
-  async function loadCatalogue(append=true) {
-    loadMoreBtn.disabled=true; loadMoreBtn.textContent='Loading…';
-    catalogStatus.textContent='Loading movies from the worldwide catalogue…';
-    if(!append) catalogGrid.innerHTML='';
+
+  async function loadCatalogue(append = true) {
+    loadMoreBtn.disabled = true;
+    loadMoreBtn.textContent = 'Loading…';
+    catalogStatus.textContent =
+      'Loading movies from the worldwide catalogue…';
+
+    if (!append) catalogGrid.innerHTML = '';
+
     try {
-      const data=await API.discover(catalogPage,activeGenre);
-      catalogTotalPages=data.totalPages;
-      data.results.forEach(m=>catalogGrid.appendChild(makePosterCard(m)));
-      catalogStatus.textContent=`Showing page ${catalogPage} of ${catalogTotalPages}. Catalogue results are supplied by TMDB.`;
-      loadMoreBtn.classList.toggle('hidden',catalogPage>=catalogTotalPages);
-    } catch(e) {
-      catalogStatus.textContent='Could not load movies. Check your internet connection and try again.';
+      const data = await API.discover(catalogPage, activeGenre);
+      catalogTotalPages = data.totalPages;
+
+      data.results.forEach(movie =>
+        catalogGrid.appendChild(makePosterCard(movie))
+      );
+
+      catalogStatus.textContent =
+        `Showing page ${catalogPage} of ${catalogTotalPages}. Catalogue results are supplied by TMDB.`;
+
+      loadMoreBtn.classList.toggle(
+        'hidden',
+        catalogPage >= catalogTotalPages
+      );
+    } catch (error) {
+      catalogStatus.textContent =
+        'Could not load movies. Check your internet connection and try again.';
       loadMoreBtn.classList.remove('hidden');
-    } finally { loadMoreBtn.disabled=false; loadMoreBtn.textContent='Load more movies'; }
+    } finally {
+      loadMoreBtn.disabled = false;
+      loadMoreBtn.textContent = 'Load more movies';
+    }
   }
-  loadMoreBtn.onclick=()=>{ if(catalogPage<catalogTotalPages){catalogPage++;loadCatalogue(true);} };
+
+  loadMoreBtn.onclick = () => {
+    if (catalogPage < catalogTotalPages) {
+      catalogPage++;
+      loadCatalogue(true);
+    }
+  };
+
   buildGenreFilters();
   loadCatalogue(false);
 
@@ -284,42 +439,66 @@
   const favEmpty = document.getElementById('favEmpty');
 
   function renderFavorites() {
-    const favs = JSON.parse(localStorage.getItem('fs_favs') || '[]');
+    const favorites = JSON.parse(
+      localStorage.getItem('fs_favs') || '[]'
+    );
+
     favGrid.innerHTML = '';
-    if (!favs.length) {
+
+    if (!favorites.length) {
       favEmpty.classList.remove('hidden');
       return;
     }
+
     favEmpty.classList.add('hidden');
-    favs.forEach(m => favGrid.appendChild(makePosterCard(m)));
+
+    favorites.forEach(movie =>
+      favGrid.appendChild(makePosterCard(movie))
+    );
   }
 
-  // Profile information is loaded from the authenticated Supabase account.
+  // Profile
   const profileForm = document.getElementById('profileForm');
   const profileName = document.getElementById('profileName');
   const profileEmail = document.getElementById('profileEmail');
-  const profileDisplayName = document.getElementById('profileDisplayName');
+  const profileDisplayName =
+    document.getElementById('profileDisplayName');
   const profileAvatar = document.getElementById('profileAvatar');
-  const editProfileBtn = document.getElementById('editProfileBtn');
-  const profileEditActions = document.getElementById('profileEditActions');
-  const cancelProfileEdit = document.getElementById('cancelProfileEdit');
+  const editProfileBtn =
+    document.getElementById('editProfileBtn');
+  const profileEditActions =
+    document.getElementById('profileEditActions');
+  const cancelProfileEdit =
+    document.getElementById('cancelProfileEdit');
 
-  // A one-time-code panel is shown only when a user requests an email change.
   const emailCodePanel = document.createElement('div');
   emailCodePanel.className = 'email-code-panel hidden';
-  emailCodePanel.innerHTML = '<label for="emailChangeCode">Verification code sent to your new email</label><input id="emailChangeCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter verification code"><button id="verifyEmailChangeBtn" class="action-btn" type="button">Verify email</button><p class="profile-help">Your email will update after the code is verified.</p>';
+  emailCodePanel.innerHTML =
+    '<label for="emailChangeCode">Verification code sent to your new email</label>' +
+    '<input id="emailChangeCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter verification code">' +
+    '<button id="verifyEmailChangeBtn" class="action-btn" type="button">Verify email</button>' +
+    '<p class="profile-help">Your email will update after the code is verified.</p>';
+
   profileForm.appendChild(emailCodePanel);
-  const emailChangeCode = emailCodePanel.querySelector('#emailChangeCode');
-  const verifyEmailChangeBtn = emailCodePanel.querySelector('#verifyEmailChangeBtn');
+
+  const emailChangeCode =
+    emailCodePanel.querySelector('#emailChangeCode');
+  const verifyEmailChangeBtn =
+    emailCodePanel.querySelector('#verifyEmailChangeBtn');
 
   function setProfileEditing(editing) {
     profileName.readOnly = !editing;
     profileEmail.readOnly = !editing;
     profileEditActions.classList.toggle('hidden', !editing);
     editProfileBtn.classList.toggle('hidden', editing);
+
     if (editing) profileName.focus();
   }
-  editProfileBtn.addEventListener('click', () => setProfileEditing(true));
+
+  editProfileBtn.addEventListener('click', () =>
+    setProfileEditing(true)
+  );
+
   cancelProfileEdit.addEventListener('click', () => {
     renderProfile();
     setProfileEditing(false);
@@ -328,30 +507,57 @@
   async function renderProfile() {
     const { data } = await supabaseClient.auth.getUser();
     const user = data.user;
+
     if (!user) return;
-    currentProfile = { name: user.user_metadata?.full_name || user.user_metadata?.name || '', email: user.email || '' };
+
+    currentProfile = {
+      name:
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        '',
+      email: user.email || ''
+    };
+
     profileName.value = currentProfile.name;
     profileEmail.value = currentProfile.email;
-    profileDisplayName.textContent = currentProfile.name || 'My account';
-    profileAvatar.textContent = (currentProfile.name || 'N').trim().charAt(0).toUpperCase() || 'N';
+    profileDisplayName.textContent =
+      currentProfile.name || 'My account';
+    profileAvatar.textContent =
+      (currentProfile.name || 'N').trim().charAt(0).toUpperCase() || 'N';
+
     setProfileEditing(false);
   }
 
   profileForm.addEventListener('submit', async event => {
     event.preventDefault();
+
     const name = profileName.value.trim();
     const newEmail = profileEmail.value.trim().toLowerCase();
-    if (!name || !newEmail) { showToast('Enter your name and email address'); return; }
-    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
-    if (userError || !userData.user) { showToast('Please log in again to update your profile'); return; }
+
+    if (!name || !newEmail) {
+      showToast('Enter your name and email address');
+      return;
+    }
+
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError || !userData.user) {
+      showToast('Please log in again to update your profile');
+      return;
+    }
+
     const oldEmail = (userData.user.email || '').toLowerCase();
+
     try {
       if (newEmail !== oldEmail) {
         const { error } = await supabaseClient.auth.updateUser({
           email: newEmail,
           data: { full_name: name }
         });
+
         if (error) throw error;
+
         pendingEmailChange = newEmail;
         emailCodePanel.classList.remove('hidden');
         emailChangeCode.value = '';
@@ -359,10 +565,15 @@
         profileName.readOnly = true;
         profileEditActions.classList.add('hidden');
         editProfileBtn.classList.add('hidden');
+
         showToast('Verification code requested. Check your new email.');
       } else {
-        const { error } = await supabaseClient.auth.updateUser({ data: { full_name: name } });
+        const { error } = await supabaseClient.auth.updateUser({
+          data: { full_name: name }
+        });
+
         if (error) throw error;
+
         await renderProfile();
         showToast('Account details updated');
       }
@@ -373,17 +584,26 @@
 
   verifyEmailChangeBtn.addEventListener('click', async () => {
     const token = emailChangeCode.value.trim();
-    if (!pendingEmailChange || !token) { showToast('Enter the verification code from your email'); return; }
+
+    if (!pendingEmailChange || !token) {
+      showToast('Enter the verification code from your email');
+      return;
+    }
+
     verifyEmailChangeBtn.disabled = true;
+
     try {
       const { error } = await supabaseClient.auth.verifyOtp({
         email: pendingEmailChange,
         token,
         type: 'email_change'
       });
+
       if (error) throw error;
+
       pendingEmailChange = '';
       emailCodePanel.classList.add('hidden');
+
       await renderProfile();
       showToast('Email address verified and updated');
     } catch (error) {
@@ -393,58 +613,68 @@
     }
   });
 
-  // Downloads area is intentionally honest: no licensed/offline media provider is
-  // connected yet, so do not fabricate downloaded titles or offer fake downloads.
+  // Downloads
   function renderDownloads() {
     const downloads = [];
     const count = document.getElementById('downloadCount');
     const list = document.getElementById('downloadsList');
+
     count.textContent = String(downloads.length);
+
     if (!downloads.length) {
-      list.innerHTML = '<div class="downloads-empty"><div class="download-empty-icon">⇩</div><h3>No downloads yet</h3><p>Your offline movies will appear here when downloadable, licensed movie sources are connected.</p></div>';
+      list.innerHTML =
+        '<div class="downloads-empty">' +
+        '<div class="download-empty-icon">⇩</div>' +
+        '<h3>No downloads yet</h3>' +
+        '<p>Your offline movies will appear here when downloadable, licensed movie sources are connected.</p>' +
+        '</div>';
       return;
     }
   }
+
   renderProfile();
+
   const logoutBtn = document.getElementById('logoutBtn');
-  if (logoutBtn) logoutBtn.addEventListener('click', async () => {
-    await supabaseClient.auth.signOut();
-    currentProfile = null;
-    authView.classList.add('active');
-    nav.style.display = 'none';
-    setAuthMode('login');
-    authForm.reset();
-    authMessage.textContent = 'You have been logged out.';
-    window.scrollTo(0, 0);
-  });
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      currentProfile = null;
+      authView.classList.add('active');
+      nav.style.display = 'none';
+      setAuthMode('login');
+      authForm.reset();
+      authMessage.textContent = 'You have been logged out.';
+      window.scrollTo(0, 0);
+    });
+  }
+
   renderDownloads();
 
-  // Full movie player. TMDB entries are catalogue metadata only; Archive entries
-  // are resolved to an MP4 only after checking the item's declared PDM/CC0 license.
+  // Movie player
   const videoPlayer = document.getElementById('videoPlayer');
   const playerStatus = document.getElementById('playerStatus');
   const detailTitle = document.getElementById('detailTitle');
-  const detailMeta  = document.getElementById('detailMeta');
-  const detailDesc  = document.getElementById('detailDesc');
-  const favBtn      = document.getElementById('favBtn');
-  const backBtn     = document.getElementById('backBtn');
+  const detailMeta = document.getElementById('detailMeta');
+  const detailDesc = document.getElementById('detailDesc');
+  const favBtn = document.getElementById('favBtn');
+  const backBtn = document.getElementById('backBtn');
   const watchNowBtn = document.getElementById('watchNowBtn');
   const playerWrap = document.querySelector('.player-wrap');
+
   const nexStreamFrame = document.createElement('iframe');
   nexStreamFrame.className = 'nexstream-frame hidden';
   nexStreamFrame.title = 'Third-party movie player';
-  nexStreamFrame.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
+  nexStreamFrame.allow =
+    'autoplay; fullscreen; picture-in-picture; encrypted-media';
   nexStreamFrame.allowFullscreen = true;
-  // Keep the provider iframe unrestricted for compatibility. The earlier
-  // sandbox restrictions could interfere with provider startup and playback.
-  // Ads served inside the cross-origin player cannot be safely filtered here.
   nexStreamFrame.loading = 'eager';
   nexStreamFrame.referrerPolicy = 'strict-origin-when-cross-origin';
+
   playerWrap.appendChild(nexStreamFrame);
 
-  // NexStream provider integration. This browser-side key is visible to app users;
-  // use only a provider key intended for client-side embedding and domain-restrict it.
-  const NEXSTREAM_API_KEY = 'nx_c37e0f54bcf98203abdab2d0f9edbdbe';
+  const NEXSTREAM_API_KEY =
+    'nx_c37e0f54bcf98203abdab2d0f9edbdbe';
 
   let currentMovie = null;
   let muxHls = null;
@@ -452,43 +682,87 @@
   let nexStreamLoadTimer = null;
   let returnedFromExternalPage = false;
 
-  // Cross-origin players cannot expose ad or playback events to NetLaban.
-  // These lifecycle hooks only help restore focus/status when the viewer
-  // returns from another page; they never fake ad views/clicks or reload
-  // the iframe automatically (which could interrupt a movie).
   function handleAppReturn() {
-    if (!nexStreamActive || !currentMovie || !nexStreamFrame.src || nexStreamFrame.src === 'about:blank') return;
+    if (
+      !nexStreamActive ||
+      !currentMovie ||
+      !nexStreamFrame.src ||
+      nexStreamFrame.src === 'about:blank'
+    ) return;
+
     if (returnedFromExternalPage) {
-      playerStatus.textContent = 'Welcome back. Your NexStream player is still connected; use its play button if playback paused.';
+      playerStatus.textContent =
+        'Welcome back. Your NexStream player is still connected; use its play button if playback paused.';
       returnedFromExternalPage = false;
     }
-    try { nexStreamFrame.contentWindow && nexStreamFrame.contentWindow.focus(); } catch (_) { /* cross-origin focus may be restricted */ }
+
+    try {
+      nexStreamFrame.contentWindow &&
+        nexStreamFrame.contentWindow.focus();
+    } catch (_) {
+      // Cross-origin focus may be restricted.
+    }
   }
 
+  // NEW: Android Back-button handler.
+  // Keeps the NexStream player open instead of navigating away.
+  window.netlabanHandleAndroidBack = () => {
+    if (
+      !nexStreamActive ||
+      !views.player.classList.contains('active')
+    ) {
+      return false;
+    }
+
+    returnedFromExternalPage = true;
+    handleAppReturn();
+
+    playerStatus.textContent =
+      'You are back in NetLaban. If playback paused, press play in the player.';
+
+    return true;
+  };
+
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && nexStreamActive) returnedFromExternalPage = true;
-    else if (!document.hidden) handleAppReturn();
+    if (document.hidden && nexStreamActive) {
+      returnedFromExternalPage = true;
+    } else if (!document.hidden) {
+      handleAppReturn();
+    }
   });
+
   window.addEventListener('focus', handleAppReturn);
   window.addEventListener('pageshow', handleAppReturn);
 
   nexStreamFrame.addEventListener('load', () => {
     if (!nexStreamActive) return;
-    if (nexStreamLoadTimer) clearTimeout(nexStreamLoadTimer);
-    playerStatus.textContent = 'NexStream player loaded. If an advertisement opens, return to NetLaban; playback may resume in the player.';
+
+    if (nexStreamLoadTimer) {
+      clearTimeout(nexStreamLoadTimer);
+    }
+
+    playerStatus.textContent =
+      'NexStream player loaded. If an advertisement opens, return to NetLaban; playback may resume in the player.';
   });
 
   function clearPlayerSource() {
     nexStreamActive = false;
     returnedFromExternalPage = false;
-    if (nexStreamLoadTimer) { clearTimeout(nexStreamLoadTimer); nexStreamLoadTimer = null; }
+
+    if (nexStreamLoadTimer) {
+      clearTimeout(nexStreamLoadTimer);
+      nexStreamLoadTimer = null;
+    }
+
     videoPlayer.pause();
     nexStreamFrame.src = 'about:blank';
     nexStreamFrame.classList.add('hidden');
+
     if (muxHls) {
       muxHls.destroy();
       muxHls = null;
     }
+
     videoPlayer.removeAttribute('src');
     videoPlayer.load();
   }
@@ -496,113 +770,212 @@
   async function openMovie(movie) {
     currentMovie = movie;
     clearPlayerSource();
+
     videoPlayer.classList.add('hidden');
     nexStreamFrame.classList.add('hidden');
     videoPlayer.onerror = null;
-    detailTitle.textContent = movie.title;
-    detailMeta.textContent = movie.source === 'mux' ? 'Mux video stream · Test asset' : 'Loading movie information…';
-    detailDesc.textContent = movie.desc || 'No description available.';
-    const favs = JSON.parse(localStorage.getItem('fs_favs') || '[]');
-    const isFav = favs.some(f => f.id === movie.id && f.source === movie.source);
-    favBtn.textContent = isFav ? '💔 Remove Favorite' : '❤️ Add to Favorites';
-    favBtn.className = isFav ? 'action-btn outline' : 'action-btn';
 
-    const isMuxPlayable = movie.source === 'mux' && Boolean(movie.playbackId);
-    const isNexStreamEligible = movie.source === 'tmdb' && Boolean(movie.id) && (movie.mediaType === 'tv' || movie.mediaType === 'movie');
+    detailTitle.textContent = movie.title;
+    detailMeta.textContent =
+      movie.source === 'mux'
+        ? 'Mux video stream · Test asset'
+        : 'Loading movie information…';
+
+    detailDesc.textContent =
+      movie.desc || 'No description available.';
+
+    const favorites = JSON.parse(
+      localStorage.getItem('fs_favs') || '[]'
+    );
+
+    const isFavorite = favorites.some(
+      item => item.id === movie.id && item.source === movie.source
+    );
+
+    favBtn.textContent = isFavorite
+      ? '💔 Remove Favorite'
+      : '❤️ Add to Favorites';
+
+    favBtn.className = isFavorite
+      ? 'action-btn outline'
+      : 'action-btn';
+
+    const isMuxPlayable =
+      movie.source === 'mux' && Boolean(movie.playbackId);
+
+    const isNexStreamEligible =
+      movie.source === 'tmdb' &&
+      Boolean(movie.id) &&
+      (movie.mediaType === 'tv' || movie.mediaType === 'movie');
+
     const canPlay = isMuxPlayable || isNexStreamEligible;
+
     watchNowBtn.disabled = !canPlay;
-    watchNowBtn.textContent = canPlay ? '▶ Watch Now' : 'Not available to watch yet';
+    watchNowBtn.textContent = canPlay
+      ? '▶ Watch Now'
+      : 'Not available to watch yet';
+
     playerStatus.textContent = isMuxPlayable
       ? 'Your Mux test video is ready. Tap Watch Now to start playback.'
       : isNexStreamEligible
         ? 'NexStream playback is available to test for this title. Third-party ads and provider availability may vary.'
         : 'This title is listed for discovery. It can play when NetLaban has an authorized video source.';
+
     showView('player');
 
-    // The reference project separates catalogue details from playback. Apply
-    // that useful detail-page behaviour while keeping playback restricted to
-    // NetLaban-owned or otherwise authorized video sources.
     if (movie.source !== 'mux') {
       try {
         const details = await API.getDetails(movie);
+
         if (!currentMovie || currentMovie.id !== movie.id) return;
+
         currentMovie = { ...movie, ...details };
-        const kind = movie.mediaType === 'tv' ? 'TV series' : 'Movie';
-        const genreText = details.genres?.length ? ` · ${details.genres.join(', ')}` : '';
-        const runtimeText = details.runtime ? ` · ${details.runtime} min` : '';
-        detailMeta.textContent = `${details.year || 'Release date unknown'} · ⭐ ${details.rating || 'NR'} · ${kind}${runtimeText}${genreText} · Catalogue listing`;
-        detailDesc.textContent = [details.tagline, details.desc].filter(Boolean).join('\n\n') || 'No description available.';
+
+        const kind =
+          movie.mediaType === 'tv' ? 'TV series' : 'Movie';
+
+        const genreText = details.genres?.length
+          ? ` · ${details.genres.join(', ')}`
+          : '';
+
+        const runtimeText = details.runtime
+          ? ` · ${details.runtime} min`
+          : '';
+
+        detailMeta.textContent =
+          `${details.year || 'Release date unknown'} · ⭐ ${details.rating || 'NR'} · ${kind}${runtimeText}${genreText} · Catalogue listing`;
+
+        detailDesc.textContent =
+          [details.tagline, details.desc]
+            .filter(Boolean)
+            .join('\n\n') || 'No description available.';
       } catch (error) {
-        detailMeta.textContent = `${movie.year || 'Release date unknown'} · ⭐ ${movie.rating || 'NR'} · ${movie.mediaType === 'tv' ? 'TV series' : 'Movie'} · Catalogue listing`;
+        detailMeta.textContent =
+          `${movie.year || 'Release date unknown'} · ⭐ ${movie.rating || 'NR'} · ${movie.mediaType === 'tv' ? 'TV series' : 'Movie'} · Catalogue listing`;
       }
     }
   }
 
   watchNowBtn.addEventListener('click', () => {
     if (!currentMovie) return;
+
     clearPlayerSource();
-    if (currentMovie.source === 'tmdb' && currentMovie.id && (currentMovie.mediaType === 'tv' || currentMovie.mediaType === 'movie')) {
+
+    if (
+      currentMovie.source === 'tmdb' &&
+      currentMovie.id &&
+      (currentMovie.mediaType === 'tv' ||
+        currentMovie.mediaType === 'movie')
+    ) {
       videoPlayer.classList.add('hidden');
       nexStreamFrame.classList.remove('hidden');
-      const mediaId = encodeURIComponent(String(currentMovie.id));
-      const embedPath = currentMovie.mediaType === 'tv'
-        ? `tv/${mediaId}/1/1`
-        : `movie/${mediaId}`;
-      const requestedSrc = `https://api.codespecters.com/embed/${embedPath}?apikey=${encodeURIComponent(NEXSTREAM_API_KEY)}`;
-      playerStatus.textContent = currentMovie.mediaType === 'tv'
-        ? 'Connecting to NexStream episode 1, season 1… If the provider is slow, give it a moment.'
-        : 'Connecting to NexStream… If the provider is slow, give it a moment.';
-      // Assign only the new URL for this selection; avoid extra reloads.
+
+      const mediaId = encodeURIComponent(
+        String(currentMovie.id)
+      );
+
+      const embedPath =
+        currentMovie.mediaType === 'tv'
+          ? `tv/${mediaId}/1/1`
+          : `movie/${mediaId}`;
+
+      const requestedSrc =
+        `https://api.codespecters.com/embed/${embedPath}?apikey=${encodeURIComponent(NEXSTREAM_API_KEY)}`;
+
+      playerStatus.textContent =
+        currentMovie.mediaType === 'tv'
+          ? 'Connecting to NexStream episode 1, season 1… If the provider is slow, give it a moment.'
+          : 'Connecting to NexStream… If the provider is slow, give it a moment.';
+
       nexStreamActive = true;
       nexStreamFrame.src = requestedSrc;
-      // A cross-origin iframe does not reveal whether its video is actually
-      // playing. Give a useful slow-load hint without forcing a reload.
+
       nexStreamLoadTimer = setTimeout(() => {
-        if (nexStreamActive) playerStatus.textContent = 'Still waiting for NexStream. Check your connection; if an advert opened, return here and press play in the player.';
+        if (nexStreamActive) {
+          playerStatus.textContent =
+            'Still waiting for NexStream. Check your connection; if an advert opened, return here and press play in the player.';
+        }
       }, 25000);
+
       return;
     }
-    if (currentMovie.source !== 'mux' || !currentMovie.playbackId) return;
+
+    if (
+      currentMovie.source !== 'mux' ||
+      !currentMovie.playbackId
+    ) return;
+
     videoPlayer.classList.remove('hidden');
-    const streamUrl = `https://stream.mux.com/${encodeURIComponent(currentMovie.playbackId)}.m3u8`;
+
+    const streamUrl =
+      `https://stream.mux.com/${encodeURIComponent(currentMovie.playbackId)}.m3u8`;
+
     playerStatus.textContent = 'Loading your video…';
+
     if (window.Hls && window.Hls.isSupported()) {
       muxHls = new window.Hls({ enableWorker: true });
       muxHls.loadSource(streamUrl);
       muxHls.attachMedia(videoPlayer);
+
       muxHls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-        playerStatus.textContent = 'Video is ready. Press play to watch.';
+        playerStatus.textContent =
+          'Video is ready. Press play to watch.';
       });
+
       muxHls.on(window.Hls.Events.ERROR, (_event, data) => {
-        if (data && data.fatal) playerStatus.textContent = 'Video playback failed. Check that the Mux asset is ready and publicly playable.';
+        if (data && data.fatal) {
+          playerStatus.textContent =
+            'Video playback failed. Check that the Mux asset is ready and publicly playable.';
+        }
       });
-    } else if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
+    } else if (
+      videoPlayer.canPlayType('application/vnd.apple.mpegurl')
+    ) {
       videoPlayer.src = streamUrl;
-      playerStatus.textContent = 'Video is ready. Press play to watch.';
+      playerStatus.textContent =
+        'Video is ready. Press play to watch.';
     } else {
-      playerStatus.textContent = 'This browser does not support HLS playback.';
+      playerStatus.textContent =
+        'This browser does not support HLS playback.';
       return;
     }
-    videoPlayer.onerror = () => { playerStatus.textContent = 'Video playback failed. Check the Mux asset and playback ID.'; };
+
+    videoPlayer.onerror = () => {
+      playerStatus.textContent =
+        'Video playback failed. Check the Mux asset and playback ID.';
+    };
   });
 
   favBtn.onclick = () => {
     if (!currentMovie) return;
-    let favs = JSON.parse(localStorage.getItem('fs_favs') || '[]');
-    const index = favs.findIndex(f => f.id === currentMovie.id && f.source === currentMovie.source);
-    
+
+    const favorites = JSON.parse(
+      localStorage.getItem('fs_favs') || '[]'
+    );
+
+    const index = favorites.findIndex(
+      item =>
+        item.id === currentMovie.id &&
+        item.source === currentMovie.source
+    );
+
     if (index >= 0) {
-      favs.splice(index, 1);
+      favorites.splice(index, 1);
       showToast('Removed from favorites');
       favBtn.textContent = '❤️ Add to Favorites';
       favBtn.className = 'action-btn';
     } else {
-      favs.push(currentMovie);
+      favorites.push(currentMovie);
       showToast('Added to favorites');
       favBtn.textContent = '💔 Remove Favorite';
       favBtn.className = 'action-btn outline';
     }
-    localStorage.setItem('fs_favs', JSON.stringify(favs));
+
+    localStorage.setItem(
+      'fs_favs',
+      JSON.stringify(favorites)
+    );
+
     renderFavorites();
   };
 
@@ -612,7 +985,7 @@
     showView('home');
   };
 
-  // Init
+  // Initialize
   renderMuxTestMovie();
   loadHome();
 })();
