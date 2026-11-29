@@ -24,7 +24,6 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var shieldsEnabled = true
 
-    // Starter list of known advertising and tracking hosts.
     private val blockedHosts = listOf(
         "doubleclick.net",
         "googlesyndication.com",
@@ -84,7 +83,7 @@ class MainActivity : Activity() {
             isChecked = shieldsEnabled
 
             setOnCheckedChangeListener {
-                    _: CompoundButton, checked: Boolean ->
+                _: CompoundButton, checked: Boolean ->
                 shieldsEnabled = checked
                 webView.reload()
             }
@@ -150,7 +149,6 @@ class MainActivity : Activity() {
             }
         }
 
-        // Correct layout parameters for the WebView.
         root.addView(
             webView,
             LinearLayout.LayoutParams(
@@ -178,10 +176,24 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Android API")
     override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) {
-            webView.goBack()
-        } else {
+        if (!::webView.isInitialized) {
             super.onBackPressed()
+            return
+        }
+
+        webView.evaluateJavascript(
+            "window.netlabanHandleAndroidBack ? window.netlabanHandleAndroidBack() : false"
+        ) { result ->
+
+            if (result == "true") {
+                return@evaluateJavascript
+            }
+
+            if (webView.canGoBack()) {
+                webView.goBack()
+            } else {
+                super.onBackPressed()
+            }
         }
     }
 }
