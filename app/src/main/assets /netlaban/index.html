@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>NetLaban</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="view-auth" class="auth-view active">
+  <div class="auth-orb auth-orb-one"></div><div class="auth-orb auth-orb-two"></div>
+  <div class="auth-shell glass-panel">
+    <div class="auth-brand"><div class="auth-brand-icon">▶</div><p class="eyebrow">YOUR CINEMA, EVERYWHERE</p><h1>NETLABAN</h1><p class="auth-tagline">Stories without borders.</p></div>
+    <div class="auth-tabs" role="tablist" aria-label="Account access">
+      <button type="button" class="auth-tab active" data-auth-mode="login">Log in</button>
+      <button type="button" class="auth-tab" data-auth-mode="signup">Sign up</button>
+    </div>
+    <form id="authForm" class="auth-form">
+      <h2 id="authHeading">Welcome back</h2><p id="authIntro">Log in to continue to NetLaban.</p>
+      <div id="authNameWrap" class="auth-field hidden"><label for="authName">Full name</label><input id="authName" type="text" maxlength="40" autocomplete="name" placeholder="Your name"></div>
+      <div class="auth-field"><label for="authEmail">Email address</label><input id="authEmail" type="email" required maxlength="100" autocomplete="email" placeholder="you@example.com"></div>
+      <div class="auth-field"><label for="authPassword">Password</label><input id="authPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></div>
+      <p id="authMessage" class="auth-message" role="status"></p>
+      <button id="authSubmit" class="action-btn auth-submit" type="submit">Log in</button>
+    </form>
+    <p class="auth-legal">By continuing, you agree to NetLaban's Terms and Privacy Policy.</p>
+  </div>
+</section>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-route="home"><span class="icon">🏠</span><span>Home</span></button>
+  <button class="nav-btn" data-route="search"><span class="icon">🔍</span><span>Search</span></button>
+  <button class="nav-btn" data-route="downloads"><span class="icon">⇩</span><span>Downloads</span></button>
+  <button class="nav-btn" data-route="favorites"><span class="icon">❤️</span><span>Favorites</span></button>
+  <button class="nav-btn" data-route="profile"><span class="icon">👤</span><span>Profile</span></button>
+</nav>
+
+<section id="view-home" class="view active">
+  <header class="hero-header"><h1 class="logo">🎬 NetLaban</h1></header>
+  
+  <div class="row-section">
+    <h2 class="row-title">▶ Mux Streaming Test</h2>
+    <div class="row-scroll" id="row-mux-test"></div>
+    <p class="catalog-note">Your uploaded test video. Replace this with licensed movie assets when ready.</p>
+  </div>
+
+  <div class="row-section">
+    <h2 class="row-title">🔥 Trending Now</h2>
+    <div class="row-scroll" id="row-trending"></div>
+  </div>
+  
+  <div class="row-section">
+    <h2 class="row-title">🌍 African Cinema</h2>
+    <div class="row-scroll" id="row-african"></div>
+  </div>
+
+  <div class="row-section">
+    <h2 class="row-title">📺 Trending Series</h2>
+    <div class="row-scroll" id="row-tv"></div>
+  </div>
+
+  <div class="row-section">
+    <h2 class="row-title">🎥 Documentaries</h2>
+    <div class="row-scroll" id="row-documentaries"></div>
+  </div>
+
+  <div class="row-section">
+    <h2 class="row-title">🏆 Top Rated</h2>
+    <div class="row-scroll" id="row-toprated"></div>
+  </div>
+  
+  <div class="row-section">
+    <h2 class="row-title">🎬 Coming Soon</h2>
+    <div class="row-scroll" id="row-upcoming"></div>
+  </div>
+  <section class="catalog-section">
+    <h2 class="row-title">🌍 Explore the movie world</h2>
+    <p class="catalog-note">Explore worldwide movies and series by genre. More titles load as you scroll. Movie information comes from TMDB; a title is playable only when an authorised video source is connected.</p>
+    <div id="genreFilters" class="genre-filters"></div>
+    <div id="catalogGrid" class="grid"></div>
+    <p id="catalogStatus" class="catalog-note">Loading catalogue…</p>
+    <button id="loadMoreBtn" class="action-btn load-more">Load more movies</button>
+  </section>
+</section>
+
+<section id="view-search" class="view">
+  <header class="search-header">
+    <input id="searchInput" type="search" placeholder="Search movies, TV shows, actors..." autocomplete="off">
+  </header>
+  <div id="searchResults" class="grid"></div>
+  <p id="searchEmpty" class="empty-msg">Search worldwide movie and TV listings</p>
+</section>
+
+
+
+<section id="view-favorites" class="view">
+  <header class="search-header"><h2>❤️ Your Favorites</h2></header>
+  <div id="favGrid" class="grid"></div>
+  <p id="favEmpty" class="empty-msg">No favorites yet</p>
+</section>
+
+<section id="view-profile" class="view">
+  <header class="profile-header">
+    <p class="eyebrow">YOUR SPACE</p>
+    <h1>My Profile</h1>
+    <p>Manage your account and saved downloads.</p>
+  </header>
+
+  <section class="profile-card glass-panel" aria-labelledby="accountHeading">
+    <div class="profile-card-heading">
+      <div class="profile-avatar" id="profileAvatar">G</div>
+      <div>
+        <h2 id="profileDisplayName">My account</h2>
+        <p class="profile-subtitle">Your NetLaban account</p>
+      </div>
+    </div>
+    <div class="profile-section-heading">
+      <h3 id="accountHeading" class="profile-section-title">Account details</h3>
+      <button id="editProfileBtn" class="profile-edit-btn" type="button" aria-label="Edit account details" title="Edit account details">✎</button>
+    </div>
+    <form id="profileForm" class="profile-form">
+      <label for="profileName">Display name</label>
+      <input id="profileName" name="name" type="text" maxlength="40" placeholder="Your name" autocomplete="name" readonly>
+      <label for="profileEmail">Email address</label>
+      <input id="profileEmail" name="email" type="email" maxlength="100" placeholder="Your email" autocomplete="email" readonly>
+      <p class="profile-help">Your account details are saved securely with your NetLaban account.</p>
+      <div id="profileEditActions" class="profile-edit-actions hidden">
+        <button class="action-btn" type="submit">Save changes</button>
+        <button id="cancelProfileEdit" class="action-btn outline" type="button">Cancel</button>
+      </div>
+    </form>
+    <button id="logoutBtn" class="action-btn outline logout-btn" type="button">Log out</button>
+  </section>
+
+
+</section>
+
+
+<section id="view-downloads" class="view">
+  <header class="profile-header">
+    <p class="eyebrow">WATCH OFFLINE</p>
+    <h1>My Downloads</h1>
+    <p>Your saved movies in one place.</p>
+  </header>
+  <section class="profile-card glass-panel downloads-panel" aria-labelledby="downloadsHeading">
+    <div class="downloads-heading">
+      <div>
+        <p class="eyebrow">WATCH OFFLINE</p>
+        <h2 id="downloadsHeading">My Downloads</h2>
+      </div>
+      <span class="download-count" id="downloadCount">0</span>
+    </div>
+    <div id="downloadsList" class="downloads-list">
+      <div class="downloads-empty">
+        <div class="download-empty-icon">⇩</div>
+        <h3>No downloads yet</h3>
+        <p>Your offline movies will appear here when downloadable, licensed movie sources are connected.</p>
+      </div>
+    </div>
+    <p class="profile-help">Offline downloads are not active yet. This section will only list files NetLaban is authorized to save.</p>
+  </section>
+</section>
+
+<section id="view-player" class="view">
+  <button class="back-btn" id="backBtn">← Back</button>
+  <div class="player-wrap">
+    <video id="videoPlayer" controls playsinline webkit-playsinline preload="metadata" poster="" aria-label="Full movie player"></video>
+  </div>
+  <div class="player-links">
+    <p id="playerStatus" class="catalog-note" role="status">Streaming playback will appear here when an authorized provider is connected.</p>
+  </div>
+  <div class="detail-info">
+    <h2 id="detailTitle">—</h2>
+    <p id="detailMeta" class="meta">—</p>
+    <p id="detailDesc" class="desc">—</p>
+    <div class="detail-actions watch-actions">
+      <button id="watchNowBtn" class="action-btn" type="button">▶ Watch Now</button>
+    </div>
+    <div class="detail-actions">
+      <button id="favBtn" class="action-btn">❤️ Add to Favorites</button>
+    </div>
+  </div>
+</section>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>window.NETLABAN_SUPABASE_URL = "https://abizrwsvwvzwdkwucduw.supabase.co"; window.NETLABAN_SUPABASE_KEY = "sb_publishable_tn0vLGTAZmawRPGSl3PACw_B-bwYYIY";</script>
+<script src="api.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script src="app.js"></script>
+</body>
+</html>
