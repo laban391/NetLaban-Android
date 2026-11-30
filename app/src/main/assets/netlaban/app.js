@@ -42,6 +42,7 @@
     authView.classList.add('active');
   }
   function enterApp(profile) {
+    document.body.classList.remove('auth-locked');
     currentProfile = { name: profile.name || '', email: profile.email || '' };
     authView.classList.remove('active');
     verificationView.classList.remove('active');
@@ -151,6 +152,7 @@
         if(user && (user.emailVerified || user.providerData.some(p=>p.providerId==='google.com'))) {
           enterApp({name:user.displayName||'',email:user.email||''});
         } else {
+          document.body.classList.add('auth-locked');
           nav.style.display='none';
           if(user && !user.emailVerified) showVerificationPage(user.email);
           else { verificationView.classList.remove('active'); authView.classList.add('active'); }
