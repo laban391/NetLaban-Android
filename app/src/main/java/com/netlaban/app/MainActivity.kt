@@ -2,17 +2,25 @@ package com.netlaban.app
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.PictureInPictureParams
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.CompoundButton
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
@@ -22,7 +30,13 @@ import java.io.ByteArrayInputStream
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private lateinit var rootLayout: LinearLayout
+    private lateinit var topBar: LinearLayout
     private var shieldsEnabled = true
+    @Volatile private var pipEligible = false
+    private var customFullscreenView: View? = null
+    private var customFullscreenCallback: WebChromeClient.CustomViewCallback? = null
+    private var previousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
     private val blockedHosts = listOf(
         "doubleclick.net",
@@ -54,6 +68,16 @@ class MainActivity : Activity() {
             .build()
     }
 
+    private inner class NetLabanBridge {
+        @JavascriptInterface
+        fun setPipEligible(active: Boolean) {
+            pipEligible = active
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                runOnUiThread { updatePipParams() }
+            }
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,12 +85,12 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.rgb(8, 10, 24)
         window.navigationBarColor = Color.rgb(8, 10, 24)
 
-        val root = LinearLayout(this).apply {
+        rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(8, 10, 24))
         }
 
-        val top = LinearLayout(this).apply {
+        topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(16, 10, 16, 10)
@@ -85,26 +109,19 @@ class MainActivity : Activity() {
             textSize = 13f
             setTextColor(Color.WHITE)
             isChecked = shieldsEnabled
-
-            setOnCheckedChangeListener {
-                _: CompoundButton, checked: Boolean ->
+            setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
                 shieldsEnabled = checked
                 webView.reload()
             }
         }
 
-        top.addView(
+        topBar.addView(
             brand,
-            LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
-            )
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         )
-        top.addView(shieldSwitch)
-
-        root.addView(
-            top,
+        topBar.addView(shieldSwitch)
+        rootLayout.addView(
+            topBar,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -112,7 +129,6 @@ class MainActivity : Activity() {
         )
 
         webView = WebView(this)
-
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.settings.mediaPlaybackRequiresUserGesture = false
@@ -122,25 +138,55 @@ class MainActivity : Activity() {
         webView.settings.allowContentAccess = false
 
         CookieManager.getInstance().setAcceptCookie(true)
-        CookieManager.getInstance()
-            .setAcceptThirdPartyCookies(webView, true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+        webView.addJavascriptInterface(NetLabanBridge(), "NetLabanNative")
 
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                if (view == null) return
+                if (customFullscreenView != null) {
+                    callback?.onCustomViewHidden()
+                    return
+                }
+
+                customFullscreenView = view
+                customFullscreenCallback = callback
+                previousOrientation = requestedOrientation
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                topBar.visibility = View.GONE
+
+                val decor = window.decorView as ViewGroup
+                decor.addView(
+                    view,
+                    FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        Gravity.CENTER
+                    )
+                )
+                hideSystemBars()
+            }
+
+            override fun onHideCustomView() {
+                val view = customFullscreenView ?: return
+                (window.decorView as? ViewGroup)?.removeView(view)
+                customFullscreenView = null
+                customFullscreenCallback?.onCustomViewHidden()
+                customFullscreenCallback = null
+                requestedOrientation = previousOrientation
+                topBar.visibility =
+                    if (isInPictureInPictureModeCompat()) View.GONE else View.VISIBLE
+                showSystemBars()
+            }
+        }
 
         webView.webViewClient = object : WebViewClient() {
-
-            // Keep third-party ad landing pages from replacing the NetLaban
-            // app shell. Embedded player/ad frames remain allowed to load.
             override fun shouldOverrideUrlLoading(
                 view: WebView?,
                 request: WebResourceRequest?
             ): Boolean {
                 val target = request?.url ?: return false
                 if (!request.isForMainFrame) return false
-
-                // Only the bundled shell and our live GitHub Pages site may
-                // replace the top-level page. Third-party player/ad content
-                // stays embedded inside its iframe.
                 val host = target.host ?: return true
                 return !(host.equals(appHost, ignoreCase = true) ||
                     host.equals(liveHost, ignoreCase = true))
@@ -169,55 +215,105 @@ class MainActivity : Activity() {
             ): WebResourceResponse? {
                 val url = request?.url ?: return null
                 val host = url.host ?: ""
-
                 if (shieldsEnabled && isBlockedHost(host)) {
                     return WebResourceResponse(
-                        "text/plain",
-                        "utf-8",
-                        204,
-                        "Blocked",
-                        emptyMap(),
-                        ByteArrayInputStream(ByteArray(0))
+                        "text/plain", "utf-8", 204, "Blocked",
+                        emptyMap(), ByteArrayInputStream(ByteArray(0))
                     )
                 }
-
                 return assetLoader.shouldInterceptRequest(url)
             }
         }
 
-        root.addView(
+        rootLayout.addView(
             webView,
             LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
             )
         )
+        setContentView(rootLayout)
 
-        setContentView(root)
-
-        // Android 13+ uses the predictive Back dispatcher. Registering here
-        // ensures the app's player-aware handler receives the system Back press.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
-            ) {
-                handleBackPress()
-            }
+            ) { handleBackPress() }
         }
 
-        // Load the live GitHub Pages build so web changes reach installed apps
-        // after the Pages workflow deploys. If the site is unreachable, use the
-        // bundled assets so the app can still open offline.
         webView.settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
         webView.loadUrl("https://laban391.github.io/NetLaban-Android/")
+    }
+
+    private fun hideSystemBars() {
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            )
+    }
+
+    private fun showSystemBars() {
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+    }
+
+    private fun isInPictureInPictureModeCompat(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && isInPictureInPictureMode
+
+    private fun updatePipParams() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+
+        val builder = PictureInPictureParams.Builder()
+            .setAspectRatio(Rational(16, 9))
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(pipEligible)
+            builder.setSeamlessResizeEnabled(true)
+        }
+        setPictureInPictureParams(builder.build())
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
+            pipEligible && !isInPictureInPictureMode
+        ) {
+            webView.evaluateJavascript("document.body.classList.add('pip-mode')", null)
+            topBar.visibility = View.GONE
+            enterPictureInPictureMode(
+                PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(16, 9))
+                    .build()
+            )
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        if (::topBar.isInitialized) {
+            topBar.visibility = if (isInPictureInPictureMode) View.GONE else View.VISIBLE
+        }
+        if (::webView.isInitialized) {
+            val script = if (isInPictureInPictureMode) {
+                "document.body.classList.add('pip-mode')"
+            } else {
+                "document.body.classList.remove('pip-mode')"
+            }
+            webView.evaluateJavascript(script, null)
+        }
     }
 
     private fun isBlockedHost(host: String): Boolean {
         val normalized = host.lowercase()
         return blockedHosts.any { blockedHost ->
-            normalized == blockedHost ||
-                normalized.endsWith(".$blockedHost")
+            normalized == blockedHost || normalized.endsWith(".$blockedHost")
         }
     }
 
@@ -226,30 +322,17 @@ class MainActivity : Activity() {
             finish()
             return
         }
-
-        // Ask the web app first. While a NexStream movie is active it returns
-        // true, keeping the movie page and iframe in place after Android Back.
         webView.evaluateJavascript(
             "window.netlabanHandleAndroidBack ? window.netlabanHandleAndroidBack() : false"
         ) { result ->
             if (isFinishing || isDestroyed) return@evaluateJavascript
-
-            if (result == "true") {
-                return@evaluateJavascript
-            }
-
-            if (webView.canGoBack()) {
-                webView.goBack()
-            } else {
-                finish()
-            }
+            if (result == "true") return@evaluateJavascript
+            if (webView.canGoBack()) webView.goBack() else finish()
         }
     }
 
     @Deprecated("Deprecated in Android API")
     override fun onBackPressed() {
-        // Android 12 and earlier use this callback. Android 13+ is handled by
-        // OnBackInvokedDispatcher above.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             handleBackPress()
         } else {
