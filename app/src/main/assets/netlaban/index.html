@@ -15,18 +15,19 @@
   <div class="auth-shell glass-panel">
     <div class="auth-brand"><div class="auth-brand-icon">▶</div><p class="eyebrow">YOUR CINEMA, EVERYWHERE</p><h1>NETLABAN</h1><p class="auth-tagline">Stories without borders.</p></div>
     <div class="auth-tabs" role="tablist" aria-label="Account access">
-      <button type="button" class="auth-tab active" data-auth-mode="login">Log in</button>
-      <button type="button" class="auth-tab" data-auth-mode="signup">Sign up</button>
+      <button type="button" class="auth-tab" data-auth-mode="login">Log in</button>
+      <button type="button" class="auth-tab active" data-auth-mode="signup">Sign up</button>
     </div>
     <form id="authForm" class="auth-form">
-      <h2 id="authHeading">Welcome back</h2><p id="authIntro">Log in to continue to NetLaban.</p>
-      <div id="authNameWrap" class="auth-field hidden"><label for="authName">Full name</label><input id="authName" type="text" maxlength="40" autocomplete="name" placeholder="Your name"></div>
+      <h2 id="authHeading">Create your account</h2><p id="authIntro">Join NetLaban and make your watchlist yours.</p>
+      <div id="authNameWrap" class="auth-field"><label for="authName">Full name</label><input id="authName" type="text" maxlength="40" autocomplete="name" placeholder="Your name" required></div>
       <div class="auth-field"><label for="authEmail">Email address</label><input id="authEmail" type="email" required maxlength="100" autocomplete="email" placeholder="you@example.com"></div>
-      <div class="auth-field"><label for="authPassword">Password</label><input id="authPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></div>
+      <div class="auth-field"><label for="authPassword">Password</label><input id="authPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div>
       <p id="authMessage" class="auth-message" role="status"></p>
-      <button id="authSubmit" class="action-btn auth-submit" type="submit">Log in</button>
-      <p class="auth-message" style="margin-top:12px!important"><a href="#" id="forgotPasswordLink">Forgot password?</a></p>
-      <p id="verificationActions" class="auth-message hidden" role="status"></p>
+      <button id="authSubmit" class="action-btn auth-submit" type="submit">Create account</button>
+      <button id="googleSignInBtn" class="action-btn outline auth-google" type="button">Continue with Google</button>
+      <button id="forgotPasswordBtn" class="auth-link" type="button">Forgot password?</button>
+      <div id="verificationActions" class="auth-message" role="status"></div>
     </form>
     <p class="auth-legal">By continuing, you agree to NetLaban's Terms and Privacy Policy.</p>
   </div>
@@ -204,16 +205,18 @@
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>window.NETLABAN_SUPABASE_URL = "https://abizrwsvwvzwdkwucduw.supabase.co"; window.NETLABAN_SUPABASE_KEY = "sb_publishable_tn0vLGTAZmawRPGSl3PACw_B-bwYYIY";</script>
-<script src="api.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-    sendEmailVerification, sendPasswordResetEmail, verifyBeforeUpdateEmail,
-    updateProfile, onAuthStateChanged, reload, signOut }
-    from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+  import {
+    getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+    signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup,
+    sendEmailVerification, sendPasswordResetEmail, signOut, updateProfile,
+    verifyBeforeUpdateEmail, reload
+  } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+  import {
+    getFirestore, collection, addDoc, query, where, getDocs,
+    onSnapshot, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
   const firebaseConfig = {
     apiKey: "AIzaSyBTY2G_U7aUDK0plAWjdknNE0LulYWUR7s",
     authDomain: "sign-40d89.firebaseapp.com",
@@ -223,26 +226,45 @@
     appId: "1:168780036191:web:37e6a880b7ac0306cd83ea",
     measurementId: "G-G84JTJ9LE4"
   };
-  const firebaseApp = initializeApp(firebaseConfig);
-  const auth = getAuth(firebaseApp);
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const googleProvider = new GoogleAuthProvider();
+  googleProvider.setCustomParameters({ prompt: "select_account" });
   window.NETLABAN_FIREBASE_READY = Promise.resolve({
-    auth,
-    createAccount: async (email, password, name) => {
-      const result = await createUserWithEmailAndPassword(auth, email, password);
-      if (name) await updateProfile(result.user, { displayName: name });
+    auth, db, googleProvider,
+    onAuthStateChanged: callback => onAuthStateChanged(auth, callback),
+    createAccount: async (email,password,name) => {
+      const result = await createUserWithEmailAndPassword(auth,email,password);
+      await updateProfile(result.user,{displayName:name});
       await sendEmailVerification(result.user);
       return result.user;
     },
-    login: async (email, password) => (await signInWithEmailAndPassword(auth, email, password)).user,
-    resendVerification: async () => { if (!auth.currentUser) throw new Error("Log in first to resend verification."); await sendEmailVerification(auth.currentUser); },
-    checkVerification: async () => { if (!auth.currentUser) return null; await reload(auth.currentUser); return auth.currentUser; },
-    resetPassword: (email) => sendPasswordResetEmail(auth, email),
-    updateName: (name) => updateProfile(auth.currentUser, { displayName: name }),
-    changeEmail: (email) => verifyBeforeUpdateEmail(auth.currentUser, email),
-    onChange: (callback) => onAuthStateChanged(auth, callback),
-    logout: () => signOut(auth)
+    login: async (email,password) => (await signInWithEmailAndPassword(auth,email,password)).user,
+    googleLogin: async () => (await signInWithPopup(auth,googleProvider)).user,
+    sendVerification: async () => { if(auth.currentUser) await sendEmailVerification(auth.currentUser); },
+    refreshUser: async () => { if(auth.currentUser) await reload(auth.currentUser); return auth.currentUser; },
+    resetPassword: email => sendPasswordResetEmail(auth,email),
+    updateName: name => updateProfile(auth.currentUser,{displayName:name}),
+    changeEmail: email => verifyBeforeUpdateEmail(auth.currentUser,email),
+    logout: () => signOut(auth),
+    addReview: data => addDoc(collection(db,"movie_reviews"),{...data,created_at:serverTimestamp()}),
+    getReviews: async (movieId,mediaType) => {
+      const q=query(collection(db,"movie_reviews"),where("movie_id","==",String(movieId)));
+      const snap=await getDocs(q); return snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.media_type===mediaType).sort((a,b)=>(a.created_at?.toMillis?.()||0)-(b.created_at?.toMillis?.()||0));
+    },
+    watchReviews: (movieId,mediaType,callback,errorCallback) => {
+      const q=query(collection(db,"movie_reviews"),where("movie_id","==",String(movieId)));
+      return onSnapshot(q,snap=>callback(snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.media_type===mediaType).sort((a,b)=>(a.created_at?.toMillis?.()||0)-(b.created_at?.toMillis?.()||0))),errorCallback);
+    }
   });
+  window.NETLABAN_FIREBASE_READY.then(() => {
+    const appScript = document.createElement("script");
+    appScript.src = "app.js";
+    document.body.appendChild(appScript);
+  }).catch(error => console.error("Firebase initialization failed", error));
 </script>
-<script src="app.js"></script>
+<script src="api.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 </body>
 </html>
