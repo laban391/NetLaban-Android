@@ -27,9 +27,29 @@
       <button id="authSubmit" class="action-btn auth-submit" type="submit">Create account</button>
       <button id="googleSignInBtn" class="action-btn outline auth-google" type="button">Continue with Google</button>
       <button id="forgotPasswordBtn" class="auth-link" type="button">Forgot password?</button>
-      <div id="verificationActions" class="auth-message" role="status"></div>
     </form>
     <p class="auth-legal">By continuing, you agree to NetLaban's Terms and Privacy Policy.</p>
+  </div>
+</section>
+
+<section id="view-email-verification" class="auth-view verification-view" aria-labelledby="verificationTitle">
+  <div class="auth-orb auth-orb-one"></div><div class="auth-orb auth-orb-two"></div>
+  <div class="auth-shell glass-panel verification-shell">
+    <div class="verification-icon" aria-hidden="true">✉</div>
+    <p class="eyebrow">ONE QUICK STEP</p>
+    <h1 id="verificationTitle">CHECK YOUR EMAIL</h1>
+    <p class="verification-lead">You're almost ready to enjoy NetLaban!</p>
+    <p class="verification-copy">We've sent you a confirmation email to:</p>
+    <p id="verificationEmail" class="verification-email">your email address</p>
+    <div class="verification-instructions">
+      <strong>What to do next</strong>
+      <p>Open the message from NetLaban and tap <b>Verify my email</b> to activate your account.</p>
+      <p>If you can't find it, check your <b>Spam</b>, <b>Junk</b> or <b>Promotions</b> folder.</p>
+    </div>
+    <p id="verificationStatus" class="verification-status" role="status" aria-live="polite"></p>
+    <button id="checkVerificationBtn" class="action-btn auth-submit" type="button">I've verified my email</button>
+    <button id="resendVerificationBtn" class="action-btn outline auth-google" type="button">Resend confirmation email</button>
+    <button id="backToLoginBtn" class="auth-link verification-back" type="button">Back to log in</button>
   </div>
 </section>
 
