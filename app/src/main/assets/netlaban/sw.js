@@ -1,5 +1,5 @@
 // sw.js — cache app shell for offline launch
-const CACHE = 'netlaban-catalogue-v4';
+const CACHE = 'netlaban-catalogue-v5';
 const SHELL = [
   './',
   './index.html',
