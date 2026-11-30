@@ -42,6 +42,8 @@ class MainActivity : Activity() {
     )
 
     private val appHost = "appassets.androidplatform.net"
+    private val liveHost = "laban391.github.io"
+    private var usingLocalFallback = false
 
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
@@ -136,9 +138,29 @@ class MainActivity : Activity() {
                 val target = request?.url ?: return false
                 if (!request.isForMainFrame) return false
 
-                // The local app shell is the only permitted top-level page.
-                // NexStream and its content remain inside their iframe.
-                return !target.host.equals(appHost, ignoreCase = true)
+                // Only the bundled shell and our live GitHub Pages site may
+                // replace the top-level page. Third-party player/ad content
+                // stays embedded inside its iframe.
+                val host = target.host ?: return true
+                return !(host.equals(appHost, ignoreCase = true) ||
+                    host.equals(liveHost, ignoreCase = true))
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: android.webkit.WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame == true &&
+                    !usingLocalFallback &&
+                    request.url.host.equals(liveHost, ignoreCase = true)
+                ) {
+                    usingLocalFallback = true
+                    webView.loadUrl(
+                        "https://appassets.androidplatform.net/assets/netlaban/index.html"
+                    )
+                }
             }
 
             override fun shouldInterceptRequest(
@@ -184,9 +206,11 @@ class MainActivity : Activity() {
             }
         }
 
-        webView.loadUrl(
-            "https://appassets.androidplatform.net/assets/netlaban/index.html"
-        )
+        // Load the live GitHub Pages build so web changes reach installed apps
+        // after the Pages workflow deploys. If the site is unreachable, use the
+        // bundled assets so the app can still open offline.
+        webView.settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
+        webView.loadUrl("https://laban391.github.io/NetLaban-Android/")
     }
 
     private fun isBlockedHost(host: String): Boolean {
