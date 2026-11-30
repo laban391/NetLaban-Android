@@ -496,3 +496,56 @@ body::before {
 .review-reply { margin:10px 0 0 12px; padding:10px 12px; border-left:2px solid #46bce8; background:rgba(0,0,0,.13); border-radius:0 10px 10px 0; }
 .review-reply p { margin-bottom:0; font-size:.9rem; }
 .reply-toggle { border:0; background:transparent; color:#75d8ff; padding:7px 0 0; font:inherit; font-size:.85rem; }
+
+
+/* Android Picture-in-Picture layout: show only the current player. */
+body.pip-mode {
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #000 !important;
+}
+body.pip-mode .bottom-nav,
+body.pip-mode .view:not(#view-player),
+body.pip-mode #view-player > :not(.player-wrap) {
+  display: none !important;
+}
+body.pip-mode #view-player {
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #000 !important;
+}
+body.pip-mode #view-player .player-wrap {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  aspect-ratio: auto !important;
+  border-radius: 0 !important;
+  background: #000 !important;
+}
+body.pip-mode #videoPlayer,
+body.pip-mode .nexstream-frame {
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  object-fit: contain !important;
+  background: #000 !important;
+}

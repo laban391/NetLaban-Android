@@ -224,24 +224,6 @@
     );
   }
 
-  // Mux test video
-  const muxTestMovie = {
-    id: 'netlaban-mux-test',
-    title: 'NetLaban Streaming Test',
-    year: '',
-    poster: '',
-    backdrop: '',
-    desc: 'This is the test video uploaded to your Mux account. Use it to verify playback inside NetLaban.',
-    rating: '—',
-    mediaType: 'video',
-    source: 'mux',
-    playbackId: 'AYk8LOIxMkTQ52xnbIvSG8w36I5AnABShavDHNAr9Yc'
-  };
-
-  function renderMuxTestMovie() {
-    const row = document.getElementById('row-mux-test');
-    if (row) row.appendChild(makePosterCard(muxTestMovie));
-  }
 
   function renderSkeletons(containerId, count = 5) {
     const element = document.getElementById(containerId);
@@ -696,6 +678,23 @@
   let reviewChannel = null;
   let reviewLoadToken = 0;
 
+  // Native Android Picture-in-Picture support. The bridge is absent in
+  // ordinary browsers, so normal web playback remains unaffected.
+  function setNativePipEligible(active) {
+    try {
+      if (window.NetLabanNative &&
+          typeof window.NetLabanNative.setPipEligible === 'function') {
+        window.NetLabanNative.setPipEligible(Boolean(active));
+      }
+    } catch (_) {}
+  }
+
+  videoPlayer.addEventListener('playing', () => setNativePipEligible(true));
+  videoPlayer.addEventListener('pause', () => {
+    if (!nexStreamActive) setNativePipEligible(false);
+  });
+  videoPlayer.addEventListener('ended', () => setNativePipEligible(false));
+
   function handleAppReturn() {
     if (
       !nexStreamActive ||
@@ -761,6 +760,7 @@
 
   function clearPlayerSource() {
     nexStreamActive = false;
+    setNativePipEligible(false);
     returnedFromExternalPage = false;
 
     if (nexStreamLoadTimer) {
@@ -1106,6 +1106,7 @@
           : 'Connecting to NexStream… If the provider is slow, give it a moment.';
 
       nexStreamActive = true;
+      setNativePipEligible(true);
       nexStreamFrame.src = requestedSrc;
 
       nexStreamLoadTimer = setTimeout(() => {
@@ -1205,6 +1206,5 @@
   };
 
   // Initialize
-  renderMuxTestMovie();
   loadHome();
 })();
