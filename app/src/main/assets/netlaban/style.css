@@ -450,7 +450,6 @@ body::before {
 .logout-btn { width:100%; margin-top:13px; min-height:44px; }
 @media (max-width:380px) { .auth-view { padding:18px 12px; } .auth-shell { padding:23px 17px 18px; } }
 
-/* Supabase email verification code panel */
 .email-code-panel { display:flex; flex-direction:column; gap:9px; margin-top:12px; padding:14px; border-radius:16px; background:linear-gradient(135deg,rgba(50,190,255,.10),rgba(160,80,255,.12)); border:1px solid rgba(150,205,255,.25); box-shadow:0 0 20px rgba(80,170,255,.08); }
 .email-code-panel input { width:100%; min-height:46px; border-radius:13px; padding:0 13px; color:#fff; background:rgba(7,12,25,.55); border:1px solid rgba(190,215,255,.24); letter-spacing:3px; font-weight:700; }
 .email-code-panel .action-btn { min-height:44px; }
@@ -549,3 +548,8 @@ body.pip-mode .nexstream-frame {
   object-fit: contain !important;
   background: #000 !important;
 }
+
+/* Firebase sign-in actions, matching the existing glass authentication panel */
+.auth-google { width:100%; min-height:46px; margin-top:10px; font-weight:750; }
+.auth-link { border:0; background:transparent; color:#9edfff; padding:9px 4px; font:inherit; font-size:.78rem; cursor:pointer; text-decoration:underline; }
+#forgotPasswordBtn { display:block; margin:4px auto 0; }
