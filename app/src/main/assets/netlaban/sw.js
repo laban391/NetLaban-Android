@@ -1,5 +1,5 @@
 // sw.js — cache app shell for offline launch
-const CACHE = 'netlaban-firebase-v7';
+const CACHE = 'netlaban-firebase-v8';
 const SHELL = [
   './',
   './index.html',
