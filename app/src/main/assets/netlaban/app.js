@@ -13,7 +13,12 @@
   const authMessage = document.getElementById('authMessage');
   const googleSignInBtn = document.getElementById('googleSignInBtn');
   const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
-  const verificationActions = document.getElementById('verificationActions');
+  const verificationView = document.getElementById('view-email-verification');
+  const verificationEmail = document.getElementById('verificationEmail');
+  const verificationStatus = document.getElementById('verificationStatus');
+  const checkVerificationBtn = document.getElementById('checkVerificationBtn');
+  const resendVerificationBtn = document.getElementById('resendVerificationBtn');
+  const backToLoginBtn = document.getElementById('backToLoginBtn');
   const nav = document.querySelector('.bottom-nav');
   let firebase = null;
   let firebaseUser = null;
@@ -33,29 +38,66 @@
     authIntro.textContent = signup ? 'Join NetLaban and make your watchlist yours.' : 'Log in to continue to NetLaban.';
     authSubmit.textContent = signup ? 'Create account' : 'Log in';
     authMessage.textContent = '';
-    verificationActions.textContent = '';
+    verificationView.classList.remove('active');
+    authView.classList.add('active');
   }
   function enterApp(profile) {
     currentProfile = { name: profile.name || '', email: profile.email || '' };
     authView.classList.remove('active');
+    verificationView.classList.remove('active');
     nav.style.display = 'flex';
     showView('home');
     if (typeof renderProfile === 'function') renderProfile();
   }
-  function showVerificationNotice() {
-    verificationActions.innerHTML = 'Your email is not verified. Open the Firebase verification link, then <button type="button" id="checkVerificationBtn" class="auth-link">I have verified</button> · <button type="button" id="resendVerificationBtn" class="auth-link">Resend email</button>';
-    document.getElementById('checkVerificationBtn').onclick = async () => {
-      try {
-        firebaseUser = await firebase.refreshUser();
-        if (firebaseUser?.emailVerified) { verificationActions.textContent=''; enterApp({name:firebaseUser.displayName,email:firebaseUser.email}); showToast('Email verified. Welcome to NetLaban!'); }
-        else authMessage.textContent='Email is still unverified. Open the link in your inbox.';
-      } catch(e) { authMessage.textContent=e.message; }
-    };
-    document.getElementById('resendVerificationBtn').onclick = async () => {
-      try { await firebase.sendVerification(); authMessage.textContent='Verification email sent. Check your inbox and spam folder.'; }
-      catch(e) { authMessage.textContent=e.message; }
-    };
+  function showVerificationPage(email) {
+    authView.classList.remove('active');
+    verificationView.classList.add('active');
+    nav.style.display = 'none';
+    verificationEmail.textContent = email || firebaseUser?.email || 'your email address';
+    verificationStatus.textContent = '';
+    window.scrollTo(0, 0);
   }
+  checkVerificationBtn.addEventListener('click', async () => {
+    checkVerificationBtn.disabled = true;
+    verificationStatus.textContent = 'Checking your email confirmation…';
+    try {
+      firebaseUser = await firebase.refreshUser();
+      if (firebaseUser?.emailVerified) {
+        verificationStatus.textContent = 'Email confirmed! Opening NetLaban…';
+        enterApp({ name: firebaseUser.displayName, email: firebaseUser.email });
+        showToast('Welcome to NetLaban! Your email is verified.');
+      } else {
+        verificationStatus.textContent = 'Not confirmed yet. Open the confirmation email and tap the verify button, then try again.';
+      }
+    } catch (error) {
+      verificationStatus.textContent = 'We could not check yet. Please check your internet connection and try again.';
+    } finally {
+      checkVerificationBtn.disabled = false;
+    }
+  });
+  resendVerificationBtn.addEventListener('click', async () => {
+    resendVerificationBtn.disabled = true;
+    verificationStatus.textContent = 'Sending a new confirmation email…';
+    try {
+      await firebase.sendVerification();
+      verificationStatus.textContent = 'A new email has been sent. Check your inbox and Spam/Junk folder.';
+    } catch (error) {
+      verificationStatus.textContent = error.code === 'auth/too-many-requests'
+        ? 'Too many requests. Please wait a little before asking for another email.'
+        : 'We could not send the email. Check your connection and try again later.';
+    } finally {
+      resendVerificationBtn.disabled = false;
+    }
+  });
+  backToLoginBtn.addEventListener('click', async () => {
+    try { if (firebase?.logout) await firebase.logout(); } catch (_) {}
+    firebaseUser = null;
+    setAuthMode('login');
+    authForm.reset();
+    verificationView.classList.remove('active');
+    authView.classList.add('active');
+    nav.style.display = 'none';
+  });
   authTabs.forEach(tab => tab.addEventListener('click', () => setAuthMode(tab.dataset.authMode)));
   nav.style.display = 'none';
 
@@ -67,11 +109,10 @@
       if (authMode === 'signup') {
         const name=authName.value.trim(); if(!name) throw new Error('Please enter your full name.');
         firebaseUser=await firebase.createAccount(email,password,name);
-        authMessage.textContent='Account created. Verify your email using the link we sent before logging in.';
-        showVerificationNotice();
+        showVerificationPage(firebaseUser.email);
       } else {
         firebaseUser=await firebase.login(email,password);
-        if(!firebaseUser.emailVerified) { await firebase.sendVerification(); showVerificationNotice(); throw new Error('Please verify your email before entering NetLaban. We sent you a verification link.'); }
+        if(!firebaseUser.emailVerified) { showVerificationPage(firebaseUser.email); verificationStatus.textContent='Your account still needs email confirmation. Check your inbox and Spam/Junk folder.'; return; }
         enterApp({name:firebaseUser.displayName,email:firebaseUser.email}); showToast('Welcome back!'); authForm.reset();
       }
     } catch(error) { authMessage.textContent=error.message || 'Could not complete sign-in. Please try again.'; }
@@ -110,8 +151,9 @@
         if(user && (user.emailVerified || user.providerData.some(p=>p.providerId==='google.com'))) {
           enterApp({name:user.displayName||'',email:user.email||''});
         } else {
-          authView.classList.add('active'); nav.style.display='none';
-          if(user && !user.emailVerified) showVerificationNotice();
+          nav.style.display='none';
+          if(user && !user.emailVerified) showVerificationPage(user.email);
+          else { verificationView.classList.remove('active'); authView.classList.add('active'); }
         }
       });
     } catch(error) { authMessage.textContent='Firebase could not load. Check your connection and Firebase setup.'; }
