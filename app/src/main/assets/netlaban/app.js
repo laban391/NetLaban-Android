@@ -21,7 +21,31 @@
 
   let authMode = 'login';
   let currentProfile = null;
-  let pendingEmailChange = '';
+  let firebaseAuthApi = null;
+  let firebaseUser = null;
+  const verificationActions = document.getElementById('verificationActions');
+  const forgotPasswordLink = document.getElementById('forgotPasswordLink');
+
+  async function ensureCommunitySession() {
+    const { data } = await supabaseClient.auth.getSession();
+    if (data.session) return data.session.user;
+    const { data: anonData, error } = await supabaseClient.auth.signInAnonymously();
+    if (error) throw new Error('Community sign-in is unavailable. Enable Anonymous Sign-Ins in Supabase Authentication settings.');
+    return anonData.user;
+  }
+
+  function showVerificationActions() {
+    verificationActions.classList.remove('hidden');
+    verificationActions.innerHTML = 'Your email is not verified yet. Open the verification link sent by Firebase, then <button type="button" id="checkVerificationBtn" class="action-btn">I have verified</button> <button type="button" id="resendVerificationBtn" class="action-btn">Resend email</button>';
+    document.getElementById('checkVerificationBtn').onclick = async () => {
+      try { const user = await firebaseAuthApi.checkVerification(); if (user?.emailVerified) { firebaseUser = user; verificationActions.classList.add('hidden'); await ensureCommunitySession(); enterApp({name:user.displayName || '',email:user.email || ''}); showToast('Email verified. Welcome to NetLaban!'); } else authMessage.textContent = 'Email is still unverified. Please open the link in your inbox.'; }
+      catch (e) { authMessage.textContent = e.message || 'Could not check verification.'; }
+    };
+    document.getElementById('resendVerificationBtn').onclick = async () => {
+      try { await firebaseAuthApi.resendVerification(); authMessage.textContent = 'A new verification email has been sent.'; }
+      catch (e) { authMessage.textContent = e.message || 'Could not resend verification email.'; }
+    };
+  }
 
   function setAuthMode(mode) {
     authMode = mode;
@@ -59,56 +83,42 @@
   authForm.addEventListener('submit', async event => {
     event.preventDefault();
     authMessage.textContent = '';
+    verificationActions.classList.add('hidden');
     authSubmit.disabled = true;
-
     const email = authEmail.value.trim().toLowerCase();
     const password = authPassword.value;
-
     try {
+      firebaseAuthApi = await window.NETLABAN_FIREBASE_READY;
       if (authMode === 'signup') {
         const name = authName.value.trim();
-
-        if (!name) {
-          authMessage.textContent = 'Please enter your name.';
+        if (!name) { authMessage.textContent = 'Please enter your name.'; return; }
+        await firebaseAuthApi.createAccount(email, password, name);
+        authMessage.textContent = 'Account created. Verify your email using the link sent to your inbox, then log in.';
+        setAuthMode('login');
+      } else {
+        const user = await firebaseAuthApi.login(email, password);
+        firebaseUser = user;
+        if (!user.emailVerified) {
+          authMessage.textContent = 'Please verify your email before entering NetLaban.';
+          showVerificationActions();
           return;
         }
-
-        const { data, error } = await supabaseClient.auth.signUp({
-          email,
-          password,
-          options: { data: { full_name: name } }
-        });
-
-        if (error) throw error;
-
-        if (data.session) {
-          enterApp({ name, email });
-          showToast('Welcome to NetLaban!');
-        } else {
-          authMessage.textContent =
-            'Check your email for the confirmation message, then log in to NetLaban.';
-        }
-      } else {
-        const { data, error } =
-          await supabaseClient.auth.signInWithPassword({ email, password });
-
-        if (error) throw error;
-
-        const user = data.user;
-        enterApp({
-          name: user.user_metadata?.full_name || user.user_metadata?.name || '',
-          email: user.email || email
-        });
+        await ensureCommunitySession();
+        enterApp({ name: user.displayName || '', email: user.email || email });
         showToast('Welcome back!');
+        authForm.reset();
       }
-
-      authForm.reset();
     } catch (error) {
-      authMessage.textContent =
-        error.message || 'Could not complete sign-in. Please try again.';
-    } finally {
-      authSubmit.disabled = false;
-    }
+      authMessage.textContent = error.message || 'Could not complete sign-in. Please try again.';
+    } finally { authSubmit.disabled = false; }
+  });
+
+  if (forgotPasswordLink) forgotPasswordLink.addEventListener('click', async event => {
+    event.preventDefault();
+    const email = authEmail.value.trim().toLowerCase();
+    if (!email) { authMessage.textContent = 'Enter your email address first.'; authEmail.focus(); return; }
+    try { firebaseAuthApi = await window.NETLABAN_FIREBASE_READY; await firebaseAuthApi.resetPassword(email); authMessage.textContent = 'Password reset link sent. Check your email.'; }
+    catch (error) { authMessage.textContent = error.message || 'Could not send password reset email.'; }
   });
 
   const views = {
@@ -123,32 +133,25 @@
   const navBtns = document.querySelectorAll('.nav-btn');
   nav.style.display = 'none';
 
-  supabaseClient.auth.getSession().then(({ data }) => {
-    const user = data.session?.user;
-
-    if (user) {
-      enterApp({
-        name: user.user_metadata?.full_name || user.user_metadata?.name || '',
-        email: user.email || ''
+  (async () => {
+    try {
+      firebaseAuthApi = await window.NETLABAN_FIREBASE_READY;
+      firebaseAuthApi.onChange(async user => {
+        firebaseUser = user || null;
+        if (user && user.emailVerified) {
+          try { await ensureCommunitySession(); } catch (e) { console.warn(e); }
+          enterApp({ name: user.displayName || '', email: user.email || '' });
+        } else {
+          authView.classList.add('active');
+          nav.style.display = 'none';
+          if (user && !user.emailVerified) { authMessage.textContent = 'Please verify your email to continue.'; showVerificationActions(); }
+        }
       });
-    } else {
-      authView.classList.add('active');
-      nav.style.display = 'none';
+    } catch (error) {
+      authView.classList.add('active'); nav.style.display = 'none';
+      authMessage.textContent = 'Firebase authentication could not load. Check your connection and Firebase configuration.';
     }
-  }).catch(() => {
-    authView.classList.add('active');
-    nav.style.display = 'none';
-  });
-
-  supabaseClient.auth.onAuthStateChange((_event, session) => {
-    if (session?.user) {
-      const user = session.user;
-      currentProfile = {
-        name: user.user_metadata?.full_name || user.user_metadata?.name || '',
-        email: user.email || ''
-      };
-    }
-  });
+  })();
 
   function showView(name) {
     Object.entries(views).forEach(([key, element]) => {
@@ -453,20 +456,7 @@
   const cancelProfileEdit =
     document.getElementById('cancelProfileEdit');
 
-  const emailCodePanel = document.createElement('div');
-  emailCodePanel.className = 'email-code-panel hidden';
-  emailCodePanel.innerHTML =
-    '<label for="emailChangeCode">Verification code sent to your new email</label>' +
-    '<input id="emailChangeCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter verification code">' +
-    '<button id="verifyEmailChangeBtn" class="action-btn" type="button">Verify email</button>' +
-    '<p class="profile-help">Your email will update after the code is verified.</p>';
 
-  profileForm.appendChild(emailCodePanel);
-
-  const emailChangeCode =
-    emailCodePanel.querySelector('#emailChangeCode');
-  const verifyEmailChangeBtn =
-    emailCodePanel.querySelector('#verifyEmailChangeBtn');
 
   function setProfileEditing(editing) {
     profileName.readOnly = !editing;
@@ -487,16 +477,12 @@
   });
 
   async function renderProfile() {
-    const { data } = await supabaseClient.auth.getUser();
-    const user = data.user;
+    const user = firebaseUser;
 
     if (!user) return;
 
     currentProfile = {
-      name:
-        user.user_metadata?.full_name ||
-        user.user_metadata?.name ||
-        '',
+      name: user.displayName || '',
       email: user.email || ''
     };
 
@@ -512,87 +498,23 @@
 
   profileForm.addEventListener('submit', async event => {
     event.preventDefault();
-
     const name = profileName.value.trim();
     const newEmail = profileEmail.value.trim().toLowerCase();
-
-    if (!name || !newEmail) {
-      showToast('Enter your name and email address');
-      return;
-    }
-
-    const { data: userData, error: userError } =
-      await supabaseClient.auth.getUser();
-
-    if (userError || !userData.user) {
-      showToast('Please log in again to update your profile');
-      return;
-    }
-
-    const oldEmail = (userData.user.email || '').toLowerCase();
-
+    if (!name || !newEmail) { showToast('Enter your name and email address'); return; }
     try {
+      firebaseAuthApi = firebaseAuthApi || await window.NETLABAN_FIREBASE_READY;
+      if (!firebaseUser) throw new Error('Please log in again to update your profile.');
+      const oldEmail = (firebaseUser.email || '').toLowerCase();
+      await firebaseAuthApi.updateName(name);
       if (newEmail !== oldEmail) {
-        const { error } = await supabaseClient.auth.updateUser({
-          email: newEmail,
-          data: { full_name: name }
-        });
-
-        if (error) throw error;
-
-        pendingEmailChange = newEmail;
-        emailCodePanel.classList.remove('hidden');
-        emailChangeCode.value = '';
-        profileEmail.readOnly = true;
-        profileName.readOnly = true;
-        profileEditActions.classList.add('hidden');
-        editProfileBtn.classList.add('hidden');
-
-        showToast('Verification code requested. Check your new email.');
-      } else {
-        const { error } = await supabaseClient.auth.updateUser({
-          data: { full_name: name }
-        });
-
-        if (error) throw error;
-
-        await renderProfile();
-        showToast('Account details updated');
-      }
-    } catch (error) {
-      showToast(error.message || 'Could not save profile details');
-    }
-  });
-
-  verifyEmailChangeBtn.addEventListener('click', async () => {
-    const token = emailChangeCode.value.trim();
-
-    if (!pendingEmailChange || !token) {
-      showToast('Enter the verification code from your email');
-      return;
-    }
-
-    verifyEmailChangeBtn.disabled = true;
-
-    try {
-      const { error } = await supabaseClient.auth.verifyOtp({
-        email: pendingEmailChange,
-        token,
-        type: 'email_change'
-      });
-
-      if (error) throw error;
-
-      pendingEmailChange = '';
-      emailCodePanel.classList.add('hidden');
-
+        await firebaseAuthApi.changeEmail(newEmail);
+        showToast('Verification link sent to your new email. Your email changes after you confirm it.');
+      } else { showToast('Account details updated'); }
+      await firebaseAuthApi.checkVerification();
+      firebaseUser = firebaseAuthApi.auth.currentUser;
       await renderProfile();
-      showToast('Email address verified and updated');
-    } catch (error) {
-      showToast(error.message || 'That verification code could not be confirmed');
-    } finally {
-      verifyEmailChangeBtn.disabled = false;
-    }
+      setProfileEditing(false);
+    } catch (error) { showToast(error.message || 'Could not save profile details'); }
   });
 
   // Downloads
@@ -620,7 +542,9 @@
 
   if (logoutBtn) {
     logoutBtn.addEventListener('click', async () => {
+      if (firebaseAuthApi) await firebaseAuthApi.logout();
       await supabaseClient.auth.signOut();
+      firebaseUser = null;
       currentProfile = null;
       authView.classList.add('active');
       nav.style.display = 'none';
@@ -928,12 +852,9 @@
     event.preventDefault();
     const content = String(body || '').trim();
     if (!content || !currentMovie) return;
-    const { data: sessionData } = await supabaseClient.auth.getSession();
-    const user = sessionData.session?.user;
-    if (!user) {
-      showToast('Please log in to post.');
-      return;
-    }
+    if (!firebaseUser || !firebaseUser.emailVerified) { showToast('Please log in with a verified email to post.'); return; }
+    let communityUser;
+    try { communityUser = await ensureCommunitySession(); } catch (error) { showToast(error.message); return; }
     const button = event.submitter || reviewSubmit;
     if (button) button.disabled = true;
     try {
@@ -941,8 +862,8 @@
         movie_id: String(currentMovie.id),
         media_type: currentMovie.mediaType,
         movie_title: currentMovie.title,
-        user_id: user.id,
-        user_name: user.user_metadata?.full_name || user.user_metadata?.name || currentProfile?.name || 'NetLaban viewer',
+        user_id: communityUser.id,
+        user_name: firebaseUser.displayName || currentProfile?.name || 'NetLaban viewer',
         body: content,
         parent_id: parentId
       });
