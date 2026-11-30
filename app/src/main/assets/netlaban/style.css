@@ -22,6 +22,11 @@ body {
 .view { display:none; min-height:calc(100vh - 70px); }
 .view.active { display:block; }
 
+/* Keep the catalogue and navigation hidden until Firebase grants access. */
+body.auth-locked .view:not(.auth-view),
+body.auth-locked .bottom-nav { display:none !important; }
+body.auth-locked .auth-view.active { display:flex !important; }
+
 /* ===== Bottom Nav ===== */
 .bottom-nav {
   position:fixed; bottom:0; left:0; right:0; height:65px;
