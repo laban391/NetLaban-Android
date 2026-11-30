@@ -1,11 +1,5 @@
-
-// app.js — App Logic & UI
+// app.js — App Logic & UI (Firebase Authentication + Firestore community)
 (() => {
-  const supabaseClient = window.supabase.createClient(
-    window.NETLABAN_SUPABASE_URL,
-    window.NETLABAN_SUPABASE_KEY
-  );
-
   const authView = document.getElementById('view-auth');
   const authForm = document.getElementById('authForm');
   const authTabs = document.querySelectorAll('.auth-tab');
@@ -17,108 +11,83 @@
   const authIntro = document.getElementById('authIntro');
   const authSubmit = document.getElementById('authSubmit');
   const authMessage = document.getElementById('authMessage');
-  const nav = document.querySelector('.bottom-nav');
-
-  let authMode = 'login';
-  let currentProfile = null;
-  let firebaseAuthApi = null;
-  let firebaseUser = null;
+  const googleSignInBtn = document.getElementById('googleSignInBtn');
+  const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
   const verificationActions = document.getElementById('verificationActions');
-  const forgotPasswordLink = document.getElementById('forgotPasswordLink');
-
-  async function ensureCommunitySession() {
-    const { data } = await supabaseClient.auth.getSession();
-    if (data.session) return data.session.user;
-    const { data: anonData, error } = await supabaseClient.auth.signInAnonymously();
-    if (error) throw new Error('Community sign-in is unavailable. Enable Anonymous Sign-Ins in Supabase Authentication settings.');
-    return anonData.user;
-  }
-
-  function showVerificationActions() {
-    verificationActions.classList.remove('hidden');
-    verificationActions.innerHTML = 'Your email is not verified yet. Open the verification link sent by Firebase, then <button type="button" id="checkVerificationBtn" class="action-btn">I have verified</button> <button type="button" id="resendVerificationBtn" class="action-btn">Resend email</button>';
-    document.getElementById('checkVerificationBtn').onclick = async () => {
-      try { const user = await firebaseAuthApi.checkVerification(); if (user?.emailVerified) { firebaseUser = user; verificationActions.classList.add('hidden'); await ensureCommunitySession(); enterApp({name:user.displayName || '',email:user.email || ''}); showToast('Email verified. Welcome to NetLaban!'); } else authMessage.textContent = 'Email is still unverified. Please open the link in your inbox.'; }
-      catch (e) { authMessage.textContent = e.message || 'Could not check verification.'; }
-    };
-    document.getElementById('resendVerificationBtn').onclick = async () => {
-      try { await firebaseAuthApi.resendVerification(); authMessage.textContent = 'A new verification email has been sent.'; }
-      catch (e) { authMessage.textContent = e.message || 'Could not resend verification email.'; }
-    };
-  }
+  const nav = document.querySelector('.bottom-nav');
+  let firebase = null;
+  let firebaseUser = null;
+  let authMode = 'signup';
+  let currentProfile = null;
+  let reviewChannel = null;
+  let reviewLoadToken = 0;
 
   function setAuthMode(mode) {
     authMode = mode;
-    authTabs.forEach(tab =>
-      tab.classList.toggle('active', tab.dataset.authMode === mode)
-    );
-
+    authTabs.forEach(tab => tab.classList.toggle('active', tab.dataset.authMode === mode));
     const signup = mode === 'signup';
     authNameWrap.classList.toggle('hidden', !signup);
     authName.required = signup;
     authPassword.autocomplete = signup ? 'new-password' : 'current-password';
     authHeading.textContent = signup ? 'Create your account' : 'Welcome back';
-    authIntro.textContent = signup
-      ? 'Join NetLaban and make your watchlist yours.'
-      : 'Log in to continue to NetLaban.';
+    authIntro.textContent = signup ? 'Join NetLaban and make your watchlist yours.' : 'Log in to continue to NetLaban.';
     authSubmit.textContent = signup ? 'Create account' : 'Log in';
     authMessage.textContent = '';
+    verificationActions.textContent = '';
   }
-
   function enterApp(profile) {
-    currentProfile = {
-      name: profile.name || '',
-      email: profile.email || ''
-    };
+    currentProfile = { name: profile.name || '', email: profile.email || '' };
     authView.classList.remove('active');
     nav.style.display = 'flex';
     showView('home');
     if (typeof renderProfile === 'function') renderProfile();
   }
-
-  authTabs.forEach(tab =>
-    tab.addEventListener('click', () => setAuthMode(tab.dataset.authMode))
-  );
+  function showVerificationNotice() {
+    verificationActions.innerHTML = 'Your email is not verified. Open the Firebase verification link, then <button type="button" id="checkVerificationBtn" class="auth-link">I have verified</button> · <button type="button" id="resendVerificationBtn" class="auth-link">Resend email</button>';
+    document.getElementById('checkVerificationBtn').onclick = async () => {
+      try {
+        firebaseUser = await firebase.refreshUser();
+        if (firebaseUser?.emailVerified) { verificationActions.textContent=''; enterApp({name:firebaseUser.displayName,email:firebaseUser.email}); showToast('Email verified. Welcome to NetLaban!'); }
+        else authMessage.textContent='Email is still unverified. Open the link in your inbox.';
+      } catch(e) { authMessage.textContent=e.message; }
+    };
+    document.getElementById('resendVerificationBtn').onclick = async () => {
+      try { await firebase.sendVerification(); authMessage.textContent='Verification email sent. Check your inbox and spam folder.'; }
+      catch(e) { authMessage.textContent=e.message; }
+    };
+  }
+  authTabs.forEach(tab => tab.addEventListener('click', () => setAuthMode(tab.dataset.authMode)));
+  nav.style.display = 'none';
 
   authForm.addEventListener('submit', async event => {
-    event.preventDefault();
-    authMessage.textContent = '';
-    verificationActions.classList.add('hidden');
-    authSubmit.disabled = true;
-    const email = authEmail.value.trim().toLowerCase();
-    const password = authPassword.value;
+    event.preventDefault(); authMessage.textContent=''; authSubmit.disabled=true;
     try {
-      firebaseAuthApi = await window.NETLABAN_FIREBASE_READY;
+      firebase = firebase || await window.NETLABAN_FIREBASE_READY;
+      const email=authEmail.value.trim().toLowerCase(), password=authPassword.value;
       if (authMode === 'signup') {
-        const name = authName.value.trim();
-        if (!name) { authMessage.textContent = 'Please enter your name.'; return; }
-        await firebaseAuthApi.createAccount(email, password, name);
-        authMessage.textContent = 'Account created. Verify your email using the link sent to your inbox, then log in.';
-        setAuthMode('login');
+        const name=authName.value.trim(); if(!name) throw new Error('Please enter your full name.');
+        firebaseUser=await firebase.createAccount(email,password,name);
+        authMessage.textContent='Account created. Verify your email using the link we sent before logging in.';
+        showVerificationNotice();
       } else {
-        const user = await firebaseAuthApi.login(email, password);
-        firebaseUser = user;
-        if (!user.emailVerified) {
-          authMessage.textContent = 'Please verify your email before entering NetLaban.';
-          showVerificationActions();
-          return;
-        }
-        await ensureCommunitySession();
-        enterApp({ name: user.displayName || '', email: user.email || email });
-        showToast('Welcome back!');
-        authForm.reset();
+        firebaseUser=await firebase.login(email,password);
+        if(!firebaseUser.emailVerified) { await firebase.sendVerification(); showVerificationNotice(); throw new Error('Please verify your email before entering NetLaban. We sent you a verification link.'); }
+        enterApp({name:firebaseUser.displayName,email:firebaseUser.email}); showToast('Welcome back!'); authForm.reset();
       }
-    } catch (error) {
-      authMessage.textContent = error.message || 'Could not complete sign-in. Please try again.';
-    } finally { authSubmit.disabled = false; }
+    } catch(error) { authMessage.textContent=error.message || 'Could not complete sign-in. Please try again.'; }
+    finally { authSubmit.disabled=false; }
   });
-
-  if (forgotPasswordLink) forgotPasswordLink.addEventListener('click', async event => {
-    event.preventDefault();
-    const email = authEmail.value.trim().toLowerCase();
-    if (!email) { authMessage.textContent = 'Enter your email address first.'; authEmail.focus(); return; }
-    try { firebaseAuthApi = await window.NETLABAN_FIREBASE_READY; await firebaseAuthApi.resetPassword(email); authMessage.textContent = 'Password reset link sent. Check your email.'; }
-    catch (error) { authMessage.textContent = error.message || 'Could not send password reset email.'; }
+  googleSignInBtn.addEventListener('click', async () => {
+    googleSignInBtn.disabled=true; authMessage.textContent='';
+    try { firebase=firebase||await window.NETLABAN_FIREBASE_READY; firebaseUser=await firebase.googleLogin(); enterApp({name:firebaseUser.displayName,email:firebaseUser.email}); showToast('Signed in with Google.'); }
+    catch(error) { authMessage.textContent=error.message || 'Google sign-in failed. Try again.'; }
+    finally { googleSignInBtn.disabled=false; }
+  });
+  forgotPasswordBtn.addEventListener('click', async () => {
+    const email=authEmail.value.trim().toLowerCase();
+    if(!email) { authMessage.textContent='Enter your email address first.'; return; }
+    try { firebase=firebase||await window.NETLABAN_FIREBASE_READY; await firebase.resetPassword(email); authMessage.textContent='Password reset link sent. Check your email.'; }
+    catch(error) { authMessage.textContent=error.message || 'Could not send password reset email.'; }
   });
 
   const views = {
@@ -135,22 +104,17 @@
 
   (async () => {
     try {
-      firebaseAuthApi = await window.NETLABAN_FIREBASE_READY;
-      firebaseAuthApi.onChange(async user => {
-        firebaseUser = user || null;
-        if (user && user.emailVerified) {
-          try { await ensureCommunitySession(); } catch (e) { console.warn(e); }
-          enterApp({ name: user.displayName || '', email: user.email || '' });
+      firebase = await window.NETLABAN_FIREBASE_READY;
+      firebase.onAuthStateChanged(user => {
+        firebaseUser=user || null;
+        if(user && (user.emailVerified || user.providerData.some(p=>p.providerId==='google.com'))) {
+          enterApp({name:user.displayName||'',email:user.email||''});
         } else {
-          authView.classList.add('active');
-          nav.style.display = 'none';
-          if (user && !user.emailVerified) { authMessage.textContent = 'Please verify your email to continue.'; showVerificationActions(); }
+          authView.classList.add('active'); nav.style.display='none';
+          if(user && !user.emailVerified) showVerificationNotice();
         }
       });
-    } catch (error) {
-      authView.classList.add('active'); nav.style.display = 'none';
-      authMessage.textContent = 'Firebase authentication could not load. Check your connection and Firebase configuration.';
-    }
+    } catch(error) { authMessage.textContent='Firebase could not load. Check your connection and Firebase setup.'; }
   })();
 
   function showView(name) {
@@ -456,8 +420,6 @@
   const cancelProfileEdit =
     document.getElementById('cancelProfileEdit');
 
-
-
   function setProfileEditing(editing) {
     profileName.readOnly = !editing;
     profileEmail.readOnly = !editing;
@@ -478,43 +440,26 @@
 
   async function renderProfile() {
     const user = firebaseUser;
-
     if (!user) return;
-
-    currentProfile = {
-      name: user.displayName || '',
-      email: user.email || ''
-    };
-
-    profileName.value = currentProfile.name;
-    profileEmail.value = currentProfile.email;
-    profileDisplayName.textContent =
-      currentProfile.name || 'My account';
-    profileAvatar.textContent =
-      (currentProfile.name || 'N').trim().charAt(0).toUpperCase() || 'N';
-
+    currentProfile = { name:user.displayName||'', email:user.email||'' };
+    profileName.value=currentProfile.name; profileEmail.value=currentProfile.email;
+    profileDisplayName.textContent=currentProfile.name||'My account';
+    profileAvatar.textContent=(currentProfile.name||'N').trim().charAt(0).toUpperCase()||'N';
     setProfileEditing(false);
   }
-
   profileForm.addEventListener('submit', async event => {
     event.preventDefault();
-    const name = profileName.value.trim();
-    const newEmail = profileEmail.value.trim().toLowerCase();
-    if (!name || !newEmail) { showToast('Enter your name and email address'); return; }
+    const name=profileName.value.trim(), newEmail=profileEmail.value.trim().toLowerCase();
+    if(!name || !newEmail) { showToast('Enter your name and email address'); return; }
+    if(!firebaseUser) { showToast('Please log in again'); return; }
     try {
-      firebaseAuthApi = firebaseAuthApi || await window.NETLABAN_FIREBASE_READY;
-      if (!firebaseUser) throw new Error('Please log in again to update your profile.');
-      const oldEmail = (firebaseUser.email || '').toLowerCase();
-      await firebaseAuthApi.updateName(name);
-      if (newEmail !== oldEmail) {
-        await firebaseAuthApi.changeEmail(newEmail);
-        showToast('Verification link sent to your new email. Your email changes after you confirm it.');
-      } else { showToast('Account details updated'); }
-      await firebaseAuthApi.checkVerification();
-      firebaseUser = firebaseAuthApi.auth.currentUser;
-      await renderProfile();
-      setProfileEditing(false);
-    } catch (error) { showToast(error.message || 'Could not save profile details'); }
+      await firebase.updateName(name);
+      if(newEmail !== (firebaseUser.email||'').toLowerCase()) {
+        await firebase.changeEmail(newEmail);
+        showToast('A verification link was sent to your new email. Open it to complete the change.');
+      } else showToast('Account details updated');
+      firebaseUser=await firebase.refreshUser(); await renderProfile();
+    } catch(error) { showToast(error.message||'Could not save profile details'); }
   });
 
   // Downloads
@@ -542,8 +487,7 @@
 
   if (logoutBtn) {
     logoutBtn.addEventListener('click', async () => {
-      if (firebaseAuthApi) await firebaseAuthApi.logout();
-      await supabaseClient.auth.signOut();
+      if (firebase) await firebase.logout();
       firebaseUser = null;
       currentProfile = null;
       authView.classList.add('active');
@@ -599,8 +543,6 @@
   let returnedFromExternalPage = false;
   let selectedSeasonNumber = 1;
   let selectedEpisodeNumber = 1;
-  let reviewChannel = null;
-  let reviewLoadToken = 0;
 
   // Native Android Picture-in-Picture support. The bridge is absent in
   // ordinary browsers, so normal web playback remains unaffected.
@@ -763,31 +705,20 @@
   seasonSelect.addEventListener('change', () => loadSeasonEpisodes(seasonSelect.value));
 
   async function loadReviews(movie) {
-    const token = ++reviewLoadToken;
-    if (reviewChannel) {
-      await supabaseClient.removeChannel(reviewChannel);
-      reviewChannel = null;
-    }
-    reviewList.innerHTML = '';
-    reviewStatus.textContent = 'Loading community comments…';
+    const token=++reviewLoadToken;
+    if(reviewChannel) { reviewChannel(); reviewChannel=null; }
+    reviewList.innerHTML=''; reviewStatus.textContent='Loading community comments…';
     try {
-      const { data, error } = await supabaseClient
-        .from('movie_reviews')
-        .select('*')
-        .eq('movie_id', String(movie.id))
-        .eq('media_type', movie.mediaType)
-        .order('created_at', { ascending: true });
-      if (error) throw error;
-      if (token !== reviewLoadToken) return;
-      renderReviews(data || []);
-      reviewStatus.textContent = data?.length ? `${data.length} community post${data.length === 1 ? '' : 's'}.` : 'Be the first to share a review.';
-      reviewChannel = supabaseClient.channel(`reviews-${movie.mediaType}-${movie.id}`)
-        .on('postgres_changes', {event:'*',schema:'public',table:'movie_reviews',filter:`movie_id=eq.${movie.id}`}, () => {
-          if (currentMovie && String(currentMovie.id) === String(movie.id)) loadReviews(currentMovie);
-        }).subscribe();
-    } catch (error) {
-      reviewStatus.textContent = 'Community chat is not configured yet. Run the Supabase setup SQL included with this project.';
-    }
+      const posts=await firebase.getReviews(movie.id,movie.mediaType);
+      if(token!==reviewLoadToken) return;
+      renderReviews(posts);
+      reviewStatus.textContent=posts.length?`${posts.length} community post${posts.length===1?'':'s'}.`:'Be the first to share a review.';
+      reviewChannel=firebase.watchReviews(movie.id,movie.mediaType,updated=>{
+        if(token!==reviewLoadToken) return;
+        renderReviews(updated);
+        reviewStatus.textContent=updated.length?`${updated.length} community post${updated.length===1?'':'s'}.`:'Be the first to share a review.';
+      },()=>{reviewStatus.textContent='Could not refresh community comments.';});
+    } catch(error) { reviewStatus.textContent='Community chat could not load. Check Firebase Firestore setup.'; }
   }
 
   function renderReviews(posts) {
@@ -806,7 +737,7 @@
       const author = document.createElement('strong');
       author.textContent = post.user_name || 'NetLaban viewer';
       const date = document.createElement('time');
-      date.textContent = new Date(post.created_at).toLocaleString();
+      date.textContent = (post.created_at?.toDate ? post.created_at.toDate() : new Date(post.created_at || Date.now())).toLocaleString();
       heading.append(author, date);
       const body = document.createElement('p');
       body.textContent = post.body;
@@ -850,32 +781,21 @@
 
   async function submitReview(event, body, parentId=null) {
     event.preventDefault();
-    const content = String(body || '').trim();
-    if (!content || !currentMovie) return;
-    if (!firebaseUser || !firebaseUser.emailVerified) { showToast('Please log in with a verified email to post.'); return; }
-    let communityUser;
-    try { communityUser = await ensureCommunitySession(); } catch (error) { showToast(error.message); return; }
-    const button = event.submitter || reviewSubmit;
-    if (button) button.disabled = true;
+    const content=String(body||'').trim(); if(!content||!currentMovie) return;
+    const user=firebaseUser;
+    if(!user) { showToast('Please log in to post.'); return; }
+    const button=event.submitter||reviewSubmit; if(button) button.disabled=true;
     try {
-      const { error } = await supabaseClient.from('movie_reviews').insert({
-        movie_id: String(currentMovie.id),
-        media_type: currentMovie.mediaType,
-        movie_title: currentMovie.title,
-        user_id: communityUser.id,
-        user_name: firebaseUser.displayName || currentProfile?.name || 'NetLaban viewer',
-        body: content,
-        parent_id: parentId
+      await firebase.addReview({
+        movie_id:String(currentMovie.id), media_type:currentMovie.mediaType,
+        movie_title:currentMovie.title, user_id:user.uid,
+        user_name:user.displayName||currentProfile?.name||'NetLaban viewer',
+        body:content, parent_id:parentId||null
       });
-      if (error) throw error;
-      if (!parentId) reviewText.value = '';
-      await loadReviews(currentMovie);
-      showToast(parentId ? 'Reply posted' : 'Comment posted');
-    } catch (error) {
-      showToast(error.message || 'Could not post. Check community setup.');
-    } finally {
-      if (button) button.disabled = false;
-    }
+      if(!parentId) reviewText.value='';
+      showToast(parentId?'Reply posted':'Comment posted');
+    } catch(error) { showToast(error.message||'Could not post. Check Firestore rules.'); }
+    finally { if(button) button.disabled=false; }
   }
 
   reviewForm.addEventListener('submit', event => submitReview(event, reviewText.value));
@@ -1121,7 +1041,7 @@
 
   backBtn.onclick = () => {
     clearPlayerSource();
-    if (reviewChannel) { supabaseClient.removeChannel(reviewChannel); reviewChannel = null; }
+    if (reviewChannel) { reviewChannel(); reviewChannel = null; }
     videoPlayer.classList.remove('hidden');
     showView('home');
   };
