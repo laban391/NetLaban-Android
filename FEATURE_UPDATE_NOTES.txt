@@ -1,0 +1,24 @@
+NETLABAN FEATURE UPDATE
+
+Included:
+- Similar movies/series row on each title detail page, using TMDB's similar-title metadata.
+- Full season selector and episode list for TV series. Selecting an episode changes the NexStream embed to that season/episode.
+- Community reviews/comments and threaded replies using Supabase Realtime.
+- GitHub Pages deployment workflow. The Android app loads the online web version first and falls back to bundled assets if the site is unavailable.
+- Snoopy and Woodstock image supplied by the user as the Android launcher icon and web favicon.
+- Preserved the existing glass/glow interface, login, catalogue, player and Android Back-button handling.
+
+ONE-TIME SETUP
+1. Push the project files to the main branch of https://github.com/laban391/NetLaban-Android.
+2. In GitHub, open Settings > Pages. Under Build and deployment, choose "GitHub Actions" as the source. The deploy-pages workflow then publishes:
+   https://laban391.github.io/NetLaban-Android/
+3. Open Actions and confirm "Deploy NetLaban online app" completes successfully.
+4. In Supabase Dashboard > SQL Editor, run SUPABASE_COMMUNITY_SETUP.sql. This creates the secure movie_reviews table and enables realtime updates.
+5. In Supabase Authentication > URL Configuration, set the Site URL to https://laban391.github.io/NetLaban-Android/ and add that same URL to the Redirect URLs list so email confirmation returns to the online app.
+6. Build and install a fresh APK once. Thereafter, changes to app/src/main/assets/netlaban (HTML/CSS/JS) pushed to main are deployed online and appear in the installed app when it next loads. Changes to native Android code or launcher icon still require a new APK.
+
+IMPORTANT
+- TMDB provides series season/episode metadata, not video rights or streams. The selected season/episode is passed to the existing NexStream embed provider. Actual playback depends on that provider having the episode available and on your right to use the stream.
+- Similar-title suggestions are catalogue metadata, not proof that those titles can be streamed.
+- Community posts require signed-in Supabase users. The SQL policies restrict posting/editing/deleting to the authenticated account that owns each post.
+- The Android project is source code; this ZIP is not an APK.
