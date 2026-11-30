@@ -553,3 +553,22 @@ body.pip-mode .nexstream-frame {
 .auth-google { width:100%; min-height:46px; margin-top:10px; font-weight:750; }
 .auth-link { border:0; background:transparent; color:#9edfff; padding:9px 4px; font:inherit; font-size:.78rem; cursor:pointer; text-decoration:underline; }
 #forgotPasswordBtn { display:block; margin:4px auto 0; }
+
+
+/* Dedicated email confirmation screen */
+.verification-view { padding-top:24px; padding-bottom:30px; }
+.verification-shell { text-align:center; }
+.verification-icon { width:78px; height:78px; margin:0 auto 18px; display:grid; place-items:center; border-radius:25px; color:#fff; font-size:2.35rem; background:linear-gradient(135deg,#24cfff,#805dff 68%,#d65bc8); box-shadow:0 0 36px rgba(72,190,255,.34),inset 0 1px 0 rgba(255,255,255,.45); }
+.verification-shell .eyebrow { color:#9edfff; font-size:.72rem; font-weight:800; letter-spacing:2.1px; margin-bottom:8px; }
+.verification-shell h1 { font-size:1.65rem; letter-spacing:1.2px; line-height:1.2; text-shadow:0 0 20px rgba(95,210,255,.26); }
+.verification-lead { color:#fff; font-size:1.03rem; font-weight:750; margin:12px 0 20px; }
+.verification-copy { color:#aebbd0; font-size:.88rem; margin-bottom:8px; }
+.verification-email { color:#8fe2ff; font-size:1rem; font-weight:800; overflow-wrap:anywhere; margin:0 auto 20px; }
+.verification-instructions { text-align:left; padding:17px 16px; margin:0 0 17px; border-radius:16px; background:rgba(4,10,23,.48); border:1px solid rgba(160,205,255,.18); }
+.verification-instructions strong { display:block; color:#fff; font-size:.92rem; margin-bottom:10px; }
+.verification-instructions p { color:#c0cbe0; font-size:.84rem; line-height:1.55; margin:7px 0; }
+.verification-instructions b { color:#fff; }
+.verification-status { min-height:20px; color:#9fe5ff; font-size:.82rem; line-height:1.45; margin:10px 0 12px; }
+.verification-shell button:disabled { opacity:.55; }
+.verification-back { margin-top:12px; }
+@media (max-width:380px) { .verification-shell h1 { font-size:1.45rem; } .verification-icon { width:68px; height:68px; } }
