@@ -25,6 +25,8 @@
       <div class="auth-field"><label for="authPassword">Password</label><input id="authPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></div>
       <p id="authMessage" class="auth-message" role="status"></p>
       <button id="authSubmit" class="action-btn auth-submit" type="submit">Log in</button>
+      <p class="auth-message" style="margin-top:12px!important"><a href="#" id="forgotPasswordLink">Forgot password?</a></p>
+      <p id="verificationActions" class="auth-message hidden" role="status"></p>
     </form>
     <p class="auth-legal">By continuing, you agree to NetLaban's Terms and Privacy Policy.</p>
   </div>
@@ -206,6 +208,41 @@
 <script>window.NETLABAN_SUPABASE_URL = "https://abizrwsvwvzwdkwucduw.supabase.co"; window.NETLABAN_SUPABASE_KEY = "sb_publishable_tn0vLGTAZmawRPGSl3PACw_B-bwYYIY";</script>
 <script src="api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    sendEmailVerification, sendPasswordResetEmail, verifyBeforeUpdateEmail,
+    updateProfile, onAuthStateChanged, reload, signOut }
+    from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+  const firebaseConfig = {
+    apiKey: "AIzaSyBTY2G_U7aUDK0plAWjdknNE0LulYWUR7s",
+    authDomain: "sign-40d89.firebaseapp.com",
+    projectId: "sign-40d89",
+    storageBucket: "sign-40d89.firebasestorage.app",
+    messagingSenderId: "168780036191",
+    appId: "1:168780036191:web:37e6a880b7ac0306cd83ea",
+    measurementId: "G-G84JTJ9LE4"
+  };
+  const firebaseApp = initializeApp(firebaseConfig);
+  const auth = getAuth(firebaseApp);
+  window.NETLABAN_FIREBASE_READY = Promise.resolve({
+    auth,
+    createAccount: async (email, password, name) => {
+      const result = await createUserWithEmailAndPassword(auth, email, password);
+      if (name) await updateProfile(result.user, { displayName: name });
+      await sendEmailVerification(result.user);
+      return result.user;
+    },
+    login: async (email, password) => (await signInWithEmailAndPassword(auth, email, password)).user,
+    resendVerification: async () => { if (!auth.currentUser) throw new Error("Log in first to resend verification."); await sendEmailVerification(auth.currentUser); },
+    checkVerification: async () => { if (!auth.currentUser) return null; await reload(auth.currentUser); return auth.currentUser; },
+    resetPassword: (email) => sendPasswordResetEmail(auth, email),
+    updateName: (name) => updateProfile(auth.currentUser, { displayName: name }),
+    changeEmail: (email) => verifyBeforeUpdateEmail(auth.currentUser, email),
+    onChange: (callback) => onAuthStateChanged(auth, callback),
+    logout: () => signOut(auth)
+  });
+</script>
 <script src="app.js"></script>
 </body>
 </html>
