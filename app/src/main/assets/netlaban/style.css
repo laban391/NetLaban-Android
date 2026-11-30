@@ -458,3 +458,41 @@ body::before {
 /* NexStream embedded player for supported catalogue titles. */
 .player-wrap .nexstream-frame { display:block; width:100%; aspect-ratio:16/9; min-height:220px; border:0; border-radius:18px; background:#05060b; }
 .player-wrap .nexstream-frame.hidden { display:none; }
+
+
+/* Community, recommendations and complete TV season browser */
+.community-section {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255,255,255,.12);
+}
+.community-section h3 { margin: 0 0 8px; font-size: 1.12rem; }
+.community-label { display:block; margin:12px 0 7px; color:#b9c4d8; font-size:.88rem; }
+.community-select, .review-form textarea, .reply-form textarea {
+  width:100%; color:#f5f7ff; background:rgba(255,255,255,.07);
+  border:1px solid rgba(132,174,255,.25); border-radius:14px;
+  padding:12px; font:inherit; outline:none;
+}
+.community-select option { background:#11152a; color:#fff; }
+.episode-list { display:grid; gap:9px; margin-top:12px; }
+.episode-card {
+  display:flex; flex-direction:column; gap:6px; text-align:left;
+  padding:13px; color:#eef3ff; border-radius:14px;
+  border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.055);
+}
+.episode-card span { color:#aeb9cf; font-size:.82rem; line-height:1.4; }
+.episode-card.active { border-color:#4cc7ee; background:rgba(53,163,220,.17); }
+.review-form, .reply-form { display:grid; gap:9px; margin:12px 0 16px; }
+.review-form .action-btn, .reply-form .action-btn { justify-self:start; min-width:140px; }
+.review-list { display:grid; gap:12px; }
+.review-card {
+  padding:14px; border-radius:15px; background:rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.1);
+}
+.review-heading { display:flex; justify-content:space-between; gap:10px; align-items:center; }
+.review-heading strong, .review-reply strong { color:#f2f5ff; font-size:.9rem; }
+.review-heading time { color:#8996ad; font-size:.7rem; text-align:right; }
+.review-card > p, .review-reply p { color:#d0d7e6; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+.review-reply { margin:10px 0 0 12px; padding:10px 12px; border-left:2px solid #46bce8; background:rgba(0,0,0,.13); border-radius:0 10px 10px 0; }
+.review-reply p { margin-bottom:0; font-size:.9rem; }
+.reply-toggle { border:0; background:transparent; color:#75d8ff; padding:7px 0 0; font:inherit; font-size:.85rem; }

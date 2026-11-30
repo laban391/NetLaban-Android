@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
-  <title>NetLaban</title>
+  <title>NetLaban</title>\n  <link rel="icon" type="image/png" href="icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -181,6 +181,28 @@
     <div class="detail-actions">
       <button id="favBtn" class="action-btn">❤️ Add to Favorites</button>
     </div>
+    <section id="seriesEpisodesSection" class="community-section hidden">
+      <h3>📺 Seasons & Episodes</h3>
+      <p class="catalog-note" id="seriesEpisodeStatus">Choose a season to view its episodes.</p>
+      <label class="community-label" for="seasonSelect">Season</label>
+      <select id="seasonSelect" class="community-select"></select>
+      <div id="episodeList" class="episode-list"></div>
+    </section>
+    <section class="community-section">
+      <h3>✨ Similar titles</h3>
+      <p class="catalog-note">More movies and series you may enjoy.</p>
+      <div id="similarTitles" class="row-scroll"></div>
+    </section>
+    <section class="community-section" id="reviewsSection">
+      <h3>💬 Community chat & reviews</h3>
+      <p class="catalog-note">Share your thoughts and reply to other viewers.</p>
+      <form id="reviewForm" class="review-form">
+        <textarea id="reviewText" maxlength="1200" rows="3" placeholder="Write a review or comment…" required></textarea>
+        <button id="reviewSubmit" class="action-btn" type="submit">Post comment</button>
+      </form>
+      <p id="reviewStatus" class="catalog-note" role="status">Loading community comments…</p>
+      <div id="reviewList" class="review-list"></div>
+    </section>
   </div>
 </section>
 

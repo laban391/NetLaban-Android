@@ -661,6 +661,16 @@
   const backBtn = document.getElementById('backBtn');
   const watchNowBtn = document.getElementById('watchNowBtn');
   const playerWrap = document.querySelector('.player-wrap');
+  const similarTitles = document.getElementById('similarTitles');
+  const seriesEpisodesSection = document.getElementById('seriesEpisodesSection');
+  const seasonSelect = document.getElementById('seasonSelect');
+  const episodeList = document.getElementById('episodeList');
+  const seriesEpisodeStatus = document.getElementById('seriesEpisodeStatus');
+  const reviewForm = document.getElementById('reviewForm');
+  const reviewText = document.getElementById('reviewText');
+  const reviewSubmit = document.getElementById('reviewSubmit');
+  const reviewStatus = document.getElementById('reviewStatus');
+  const reviewList = document.getElementById('reviewList');
 
   const nexStreamFrame = document.createElement('iframe');
   nexStreamFrame.className = 'nexstream-frame hidden';
@@ -681,6 +691,10 @@
   let nexStreamActive = false;
   let nexStreamLoadTimer = null;
   let returnedFromExternalPage = false;
+  let selectedSeasonNumber = 1;
+  let selectedEpisodeNumber = 1;
+  let reviewChannel = null;
+  let reviewLoadToken = 0;
 
   function handleAppReturn() {
     if (
@@ -767,8 +781,192 @@
     videoPlayer.load();
   }
 
+
+  async function loadSimilarTitles(movie) {
+    similarTitles.innerHTML = '<p class="catalog-note">Finding similar titles…</p>';
+    try {
+      const data = await API.getSimilar(movie);
+      similarTitles.innerHTML = '';
+      if (!data.results.length) {
+        similarTitles.innerHTML = '<p class="catalog-note">No similar titles found yet.</p>';
+        return;
+      }
+      data.results.slice(0, 12).forEach(item => similarTitles.appendChild(makePosterCard(item)));
+    } catch (_) {
+      similarTitles.innerHTML = '<p class="catalog-note">Similar titles could not be loaded.</p>';
+    }
+  }
+
+  async function loadSeasonEpisodes(seasonNumber) {
+    if (!currentMovie || currentMovie.mediaType !== 'tv') return;
+    selectedSeasonNumber = Number(seasonNumber);
+    selectedEpisodeNumber = 1;
+    seasonSelect.value = String(selectedSeasonNumber);
+    watchNowBtn.textContent = `▶ Play S${selectedSeasonNumber} E1`;
+    seriesEpisodeStatus.textContent = `Loading season ${selectedSeasonNumber} episodes…`;
+    episodeList.innerHTML = '';
+    try {
+      const episodes = await API.getSeasonEpisodes(currentMovie.id, selectedSeasonNumber);
+      if (!currentMovie || currentMovie.mediaType !== 'tv') return;
+      episodeList.innerHTML = '';
+      if (!episodes.length) {
+        seriesEpisodeStatus.textContent = 'No episode list is available for this season.';
+        return;
+      }
+      seriesEpisodeStatus.textContent = `${episodes.length} episode${episodes.length === 1 ? '' : 's'} in season ${selectedSeasonNumber}.`;
+      episodes.forEach(ep => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'episode-card' + (ep.episodeNumber === selectedEpisodeNumber ? ' active' : '');
+        const title = document.createElement('strong');
+        title.textContent = `E${ep.episodeNumber}. ${ep.title}`;
+        const description = document.createElement('span');
+        description.textContent = ep.overview || 'Episode description unavailable.';
+        button.append(title, description);
+        button.onclick = () => {
+          selectedEpisodeNumber = ep.episodeNumber;
+          episodeList.querySelectorAll('.episode-card').forEach(el => el.classList.toggle('active', el === button));
+          watchNowBtn.textContent = `▶ Play S${selectedSeasonNumber} E${selectedEpisodeNumber}`;
+          playerStatus.textContent = `Selected season ${selectedSeasonNumber}, episode ${selectedEpisodeNumber}. Press play to open the episode.`;
+        };
+        episodeList.appendChild(button);
+      });
+    } catch (error) {
+      seriesEpisodeStatus.textContent = 'Could not load this season. Check your connection and try again.';
+    }
+  }
+
+  seasonSelect.addEventListener('change', () => loadSeasonEpisodes(seasonSelect.value));
+
+  async function loadReviews(movie) {
+    const token = ++reviewLoadToken;
+    if (reviewChannel) {
+      await supabaseClient.removeChannel(reviewChannel);
+      reviewChannel = null;
+    }
+    reviewList.innerHTML = '';
+    reviewStatus.textContent = 'Loading community comments…';
+    try {
+      const { data, error } = await supabaseClient
+        .from('movie_reviews')
+        .select('*')
+        .eq('movie_id', String(movie.id))
+        .eq('media_type', movie.mediaType)
+        .order('created_at', { ascending: true });
+      if (error) throw error;
+      if (token !== reviewLoadToken) return;
+      renderReviews(data || []);
+      reviewStatus.textContent = data?.length ? `${data.length} community post${data.length === 1 ? '' : 's'}.` : 'Be the first to share a review.';
+      reviewChannel = supabaseClient.channel(`reviews-${movie.mediaType}-${movie.id}`)
+        .on('postgres_changes', {event:'*',schema:'public',table:'movie_reviews',filter:`movie_id=eq.${movie.id}`}, () => {
+          if (currentMovie && String(currentMovie.id) === String(movie.id)) loadReviews(currentMovie);
+        }).subscribe();
+    } catch (error) {
+      reviewStatus.textContent = 'Community chat is not configured yet. Run the Supabase setup SQL included with this project.';
+    }
+  }
+
+  function renderReviews(posts) {
+    reviewList.innerHTML = '';
+    const roots = posts.filter(post => !post.parent_id);
+    const replies = posts.filter(post => post.parent_id);
+    if (!roots.length) {
+      reviewList.innerHTML = '<p class="catalog-note">No comments yet.</p>';
+      return;
+    }
+    roots.forEach(post => {
+      const card = document.createElement('article');
+      card.className = 'review-card';
+      const heading = document.createElement('div');
+      heading.className = 'review-heading';
+      const author = document.createElement('strong');
+      author.textContent = post.user_name || 'NetLaban viewer';
+      const date = document.createElement('time');
+      date.textContent = new Date(post.created_at).toLocaleString();
+      heading.append(author, date);
+      const body = document.createElement('p');
+      body.textContent = post.body;
+      card.append(heading, body);
+      replies.filter(reply => reply.parent_id === post.id).forEach(reply => {
+        const replyEl = document.createElement('div');
+        replyEl.className = 'review-reply';
+        const replyAuthor = document.createElement('strong');
+        replyAuthor.textContent = reply.user_name || 'Viewer';
+        const replyBody = document.createElement('p');
+        replyBody.textContent = reply.body;
+        replyEl.append(replyAuthor, replyBody);
+        card.appendChild(replyEl);
+      });
+      const replyBtn = document.createElement('button');
+      replyBtn.type = 'button';
+      replyBtn.className = 'reply-toggle';
+      replyBtn.textContent = '↳ Reply';
+      replyBtn.onclick = () => {
+        if (card.querySelector('.reply-form')) return;
+        const form = document.createElement('form');
+        form.className = 'reply-form';
+        const input = document.createElement('textarea');
+        input.rows = 2;
+        input.maxLength = 1200;
+        input.placeholder = 'Write a reply…';
+        input.required = true;
+        const send = document.createElement('button');
+        send.className = 'action-btn';
+        send.type = 'submit';
+        send.textContent = 'Send reply';
+        form.append(input, send);
+        form.onsubmit = event => submitReview(event, input.value, post.id);
+        card.appendChild(form);
+        input.focus();
+      };
+      card.appendChild(replyBtn);
+      reviewList.appendChild(card);
+    });
+  }
+
+  async function submitReview(event, body, parentId=null) {
+    event.preventDefault();
+    const content = String(body || '').trim();
+    if (!content || !currentMovie) return;
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const user = sessionData.session?.user;
+    if (!user) {
+      showToast('Please log in to post.');
+      return;
+    }
+    const button = event.submitter || reviewSubmit;
+    if (button) button.disabled = true;
+    try {
+      const { error } = await supabaseClient.from('movie_reviews').insert({
+        movie_id: String(currentMovie.id),
+        media_type: currentMovie.mediaType,
+        movie_title: currentMovie.title,
+        user_id: user.id,
+        user_name: user.user_metadata?.full_name || user.user_metadata?.name || currentProfile?.name || 'NetLaban viewer',
+        body: content,
+        parent_id: parentId
+      });
+      if (error) throw error;
+      if (!parentId) reviewText.value = '';
+      await loadReviews(currentMovie);
+      showToast(parentId ? 'Reply posted' : 'Comment posted');
+    } catch (error) {
+      showToast(error.message || 'Could not post. Check community setup.');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  reviewForm.addEventListener('submit', event => submitReview(event, reviewText.value));
+
   async function openMovie(movie) {
     currentMovie = movie;
+    selectedSeasonNumber = 1;
+    selectedEpisodeNumber = 1;
+    seriesEpisodesSection.classList.add('hidden');
+    seasonSelect.innerHTML = '';
+    episodeList.innerHTML = '';
+    similarTitles.innerHTML = '';
     clearPlayerSource();
 
     videoPlayer.classList.add('hidden');
@@ -849,9 +1047,29 @@
           [details.tagline, details.desc]
             .filter(Boolean)
             .join('\n\n') || 'No description available.';
+
+        loadSimilarTitles(currentMovie);
+        loadReviews(currentMovie);
+        if (movie.mediaType === 'tv' && details.seasons?.length) {
+          seriesEpisodesSection.classList.remove('hidden');
+          details.seasons.forEach(season => {
+            const option = document.createElement('option');
+            option.value = String(season.season_number);
+            option.textContent = season.name || `Season ${season.season_number}`;
+            seasonSelect.appendChild(option);
+          });
+          const defaultSeason = details.seasons.find(season => season.season_number === 1) || details.seasons[0];
+          selectedSeasonNumber = defaultSeason.season_number;
+          await loadSeasonEpisodes(selectedSeasonNumber);
+          watchNowBtn.textContent = `▶ Play S${selectedSeasonNumber} E1`;
+        } else {
+          seriesEpisodesSection.classList.add('hidden');
+        }
       } catch (error) {
         detailMeta.textContent =
           `${movie.year || 'Release date unknown'} · ⭐ ${movie.rating || 'NR'} · ${movie.mediaType === 'tv' ? 'TV series' : 'Movie'} · Catalogue listing`;
+        loadSimilarTitles(movie);
+        loadReviews(movie);
       }
     }
   }
@@ -876,7 +1094,7 @@
 
       const embedPath =
         currentMovie.mediaType === 'tv'
-          ? `tv/${mediaId}/1/1`
+          ? `tv/${mediaId}/${selectedSeasonNumber}/${selectedEpisodeNumber}`
           : `movie/${mediaId}`;
 
       const requestedSrc =
@@ -884,7 +1102,7 @@
 
       playerStatus.textContent =
         currentMovie.mediaType === 'tv'
-          ? 'Connecting to NexStream episode 1, season 1… If the provider is slow, give it a moment.'
+          ? `Connecting to NexStream season ${selectedSeasonNumber}, episode ${selectedEpisodeNumber}… If the provider is slow, give it a moment.`
           : 'Connecting to NexStream… If the provider is slow, give it a moment.';
 
       nexStreamActive = true;
@@ -981,6 +1199,7 @@
 
   backBtn.onclick = () => {
     clearPlayerSource();
+    if (reviewChannel) { supabaseClient.removeChannel(reviewChannel); reviewChannel = null; }
     videoPlayer.classList.remove('hidden');
     showView('home');
   };

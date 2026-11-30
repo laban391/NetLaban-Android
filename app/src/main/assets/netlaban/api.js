@@ -61,10 +61,37 @@ const API = (() => {
       desc: data.overview || movie.desc,
       rating: data.vote_average ? data.vote_average.toFixed(1) : movie.rating,
       genres: (data.genres || []).map(g => g.name),
+      genreIds: (data.genres || []).map(g => g.id),
       runtime: data.runtime || (data.episode_run_time || [])[0] || null,
-      tagline: data.tagline || ''
+      tagline: data.tagline || '',
+      numberOfSeasons: data.number_of_seasons || 0,
+      numberOfEpisodes: data.number_of_episodes || 0,
+      seasons: (data.seasons || []).filter(season => season.season_number >= 0)
     };
   }
 
-  return {getHomeRows,search,discover,getDetails,genres};
+  async function getSimilar(movie, page=1) {
+    const type = movie.mediaType === 'tv' ? 'tv' : 'movie';
+    const data = await request(`/${type}/${encodeURIComponent(movie.id)}/similar`, {page});
+    return {
+      results:(data.results||[]).map(item => normalize({...item,media_type:type})).filter(item=>item.poster && String(item.id)!==String(movie.id)),
+      totalPages:data.total_pages||1
+    };
+  }
+
+  async function getSeasonEpisodes(seriesId, seasonNumber) {
+    const data = await request(`/tv/${encodeURIComponent(seriesId)}/season/${encodeURIComponent(seasonNumber)}`);
+    return (data.episodes || []).map(ep => ({
+      id: ep.id,
+      episodeNumber: ep.episode_number,
+      seasonNumber: ep.season_number,
+      title: ep.name || `Episode ${ep.episode_number}`,
+      overview: ep.overview || '',
+      still: ep.still_path ? `https://image.tmdb.org/t/p/w500${ep.still_path}` : '',
+      runtime: ep.runtime || null,
+      airDate: ep.air_date || ''
+    }));
+  }
+
+  return {getHomeRows,search,discover,getDetails,getSimilar,getSeasonEpisodes,genres};
 })();
