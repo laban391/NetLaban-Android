@@ -1,9 +1,9 @@
-
 package com.netlaban.app
 
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.webkit.CookieManager
@@ -40,6 +40,8 @@ class MainActivity : Activity() {
         "propellerads.com",
         "trafficjunky.net"
     )
+
+    private val appHost = "appassets.androidplatform.net"
 
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
@@ -97,7 +99,6 @@ class MainActivity : Activity() {
                 1f
             )
         )
-
         top.addView(shieldSwitch)
 
         root.addView(
@@ -126,11 +127,24 @@ class MainActivity : Activity() {
 
         webView.webViewClient = object : WebViewClient() {
 
+            // Keep third-party ad landing pages from replacing the NetLaban
+            // app shell. Embedded player/ad frames remain allowed to load.
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): Boolean {
+                val target = request?.url ?: return false
+                if (!request.isForMainFrame) return false
+
+                // The local app shell is the only permitted top-level page.
+                // NexStream and its content remain inside their iframe.
+                return !target.host.equals(appHost, ignoreCase = true)
+            }
+
             override fun shouldInterceptRequest(
                 view: WebView?,
                 request: WebResourceRequest?
             ): WebResourceResponse? {
-
                 val url = request?.url ?: return null
                 val host = url.host ?: ""
 
@@ -160,6 +174,16 @@ class MainActivity : Activity() {
 
         setContentView(root)
 
+        // Android 13+ uses the predictive Back dispatcher. Registering here
+        // ensures the app's player-aware handler receives the system Back press.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) {
+                handleBackPress()
+            }
+        }
+
         webView.loadUrl(
             "https://appassets.androidplatform.net/assets/netlaban/index.html"
         )
@@ -167,23 +191,24 @@ class MainActivity : Activity() {
 
     private fun isBlockedHost(host: String): Boolean {
         val normalized = host.lowercase()
-
         return blockedHosts.any { blockedHost ->
             normalized == blockedHost ||
                 normalized.endsWith(".$blockedHost")
         }
     }
 
-    @Deprecated("Deprecated in Android API")
-    override fun onBackPressed() {
+    private fun handleBackPress() {
         if (!::webView.isInitialized) {
-            super.onBackPressed()
+            finish()
             return
         }
 
+        // Ask the web app first. While a NexStream movie is active it returns
+        // true, keeping the movie page and iframe in place after Android Back.
         webView.evaluateJavascript(
             "window.netlabanHandleAndroidBack ? window.netlabanHandleAndroidBack() : false"
         ) { result ->
+            if (isFinishing || isDestroyed) return@evaluateJavascript
 
             if (result == "true") {
                 return@evaluateJavascript
@@ -192,8 +217,19 @@ class MainActivity : Activity() {
             if (webView.canGoBack()) {
                 webView.goBack()
             } else {
-                super.onBackPressed()
+                finish()
             }
+        }
+    }
+
+    @Deprecated("Deprecated in Android API")
+    override fun onBackPressed() {
+        // Android 12 and earlier use this callback. Android 13+ is handled by
+        // OnBackInvokedDispatcher above.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            handleBackPress()
+        } else {
+            super.onBackPressed()
         }
     }
 }
