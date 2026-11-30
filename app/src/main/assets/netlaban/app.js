@@ -976,7 +976,7 @@
     detailTitle.textContent = movie.title;
     detailMeta.textContent =
       movie.source === 'mux'
-        ? 'Mux video stream · Test asset'
+        ? 'Video stream'
         : 'Loading movie information…';
 
     detailDesc.textContent =
@@ -1014,9 +1014,9 @@
       : 'Not available to watch yet';
 
     playerStatus.textContent = isMuxPlayable
-      ? 'Your Mux test video is ready. Tap Watch Now to start playback.'
+      ? 'Your video is ready. Tap Watch Now to start playback.'
       : isNexStreamEligible
-        ? 'NexStream playback is available to test for this title. Third-party ads and provider availability may vary.'
+        ? 'Playback is available for this title. Third-party provider availability may vary.'
         : 'This title is listed for discovery. It can play when NetLaban has an authorized video source.';
 
     showView('player');
