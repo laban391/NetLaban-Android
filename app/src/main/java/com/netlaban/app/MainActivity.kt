@@ -37,6 +37,8 @@ class MainActivity : Activity() {
     private var customFullscreenView: View? = null
     private var customFullscreenCallback: WebChromeClient.CustomViewCallback? = null
     private var previousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    private var customPreviousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    private var playerFullscreenActive = false
 
     private val blockedHosts = listOf(
         "doubleclick.net",
@@ -75,6 +77,11 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 runOnUiThread { updatePipParams() }
             }
+        }
+
+        @JavascriptInterface
+        fun setPlayerFullscreen(active: Boolean) {
+            runOnUiThread { setNativePlayerFullscreen(active) }
         }
     }
 
@@ -151,7 +158,7 @@ class MainActivity : Activity() {
 
                 customFullscreenView = view
                 customFullscreenCallback = callback
-                previousOrientation = requestedOrientation
+                customPreviousOrientation = requestedOrientation
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 topBar.visibility = View.GONE
 
@@ -173,10 +180,19 @@ class MainActivity : Activity() {
                 customFullscreenView = null
                 customFullscreenCallback?.onCustomViewHidden()
                 customFullscreenCallback = null
-                requestedOrientation = previousOrientation
-                topBar.visibility =
-                    if (isInPictureInPictureModeCompat()) View.GONE else View.VISIBLE
-                showSystemBars()
+                requestedOrientation = if (playerFullscreenActive) {
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                } else {
+                    customPreviousOrientation
+                }
+                if (playerFullscreenActive) {
+                    topBar.visibility = View.GONE
+                    hideSystemBars()
+                } else {
+                    topBar.visibility =
+                        if (isInPictureInPictureModeCompat()) View.GONE else View.VISIBLE
+                    showSystemBars()
+                }
             }
         }
 
@@ -241,6 +257,24 @@ class MainActivity : Activity() {
 
         webView.settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
         webView.loadUrl("https://laban391.github.io/NetLaban-Android/")
+    }
+
+
+    private fun setNativePlayerFullscreen(active: Boolean) {
+        if (active) {
+            if (!playerFullscreenActive) {
+                previousOrientation = requestedOrientation
+                playerFullscreenActive = true
+            }
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            topBar.visibility = View.GONE
+            hideSystemBars()
+        } else if (playerFullscreenActive) {
+            playerFullscreenActive = false
+            requestedOrientation = previousOrientation
+            topBar.visibility = if (isInPictureInPictureModeCompat()) View.GONE else View.VISIBLE
+            showSystemBars()
+        }
     }
 
     private fun hideSystemBars() {
