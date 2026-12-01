@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Rational
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -27,14 +26,12 @@ import android.widget.Switch
 import android.widget.TextView
 import androidx.webkit.WebViewAssetLoader
 import java.io.ByteArrayInputStream
-import java.util.Locale
 
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private lateinit var rootLayout: LinearLayout
     private lateinit var topBar: LinearLayout
-    private lateinit var tapTestStatus: TextView
     private var shieldsEnabled = true
     @Volatile private var pipEligible = false
     private var customFullscreenView: View? = null
@@ -138,27 +135,6 @@ class MainActivity : Activity() {
             )
         )
 
-        // Temporary, visible diagnostic strip. It records where the user taps
-        // while allowing the original touch to continue to the provider player.
-        tapTestStatus = TextView(this).apply {
-            text = "TAP TEST · Tap the BLUE button, then PURPLE. Touches are only recorded."
-            textSize = 11f
-            setTextColor(Color.rgb(224, 231, 255))
-            setBackgroundColor(Color.rgb(30, 39, 76))
-            setPadding(12, 9, 12, 9)
-            isClickable = true
-            setOnClickListener {
-                text = "TAP TEST · Cleared. Tap BLUE, then PURPLE in the player."
-            }
-        }
-        rootLayout.addView(
-            tapTestStatus,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        )
-
         webView = WebView(this)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
@@ -170,24 +146,6 @@ class MainActivity : Activity() {
         }
         webView.settings.allowFileAccess = false
         webView.settings.allowContentAccess = false
-
-        // Observe touch-up coordinates for calibration only. Returning false is
-        // essential: the user's tap still goes to the embedded player normally.
-        webView.setOnTouchListener { view, event ->
-            if (event.action == MotionEvent.ACTION_UP) {
-                val width = view.width.coerceAtLeast(1)
-                val height = view.height.coerceAtLeast(1)
-                val xPercent = event.x / width * 100f
-                val yPercent = event.y / height * 100f
-                tapTestStatus.text = String.format(
-                    Locale.US,
-                    "TAP TEST · Last tap: %.1f%% across, %.1f%% down. Tap BLUE first, then PURPLE. Tap here to clear.",
-                    xPercent.coerceIn(0f, 100f),
-                    yPercent.coerceIn(0f, 100f)
-                )
-            }
-            false
-        }
 
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
@@ -213,7 +171,6 @@ class MainActivity : Activity() {
                 customPreviousOrientation = requestedOrientation
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 topBar.visibility = View.GONE
-                tapTestStatus.visibility = View.GONE
 
                 val decor = window.decorView as ViewGroup
                 decor.addView(
@@ -240,12 +197,9 @@ class MainActivity : Activity() {
                 }
                 if (playerFullscreenActive) {
                     topBar.visibility = View.GONE
-                    tapTestStatus.visibility = View.GONE
                     hideSystemBars()
                 } else {
                     topBar.visibility =
-                        if (isInPictureInPictureModeCompat()) View.GONE else View.VISIBLE
-                    tapTestStatus.visibility =
                         if (isInPictureInPictureModeCompat()) View.GONE else View.VISIBLE
                     showSystemBars()
                 }
@@ -334,13 +288,11 @@ class MainActivity : Activity() {
             }
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             topBar.visibility = View.GONE
-            tapTestStatus.visibility = View.GONE
             hideSystemBars()
         } else if (playerFullscreenActive) {
             playerFullscreenActive = false
             requestedOrientation = previousOrientation
             topBar.visibility = if (isInPictureInPictureModeCompat()) View.GONE else View.VISIBLE
-            tapTestStatus.visibility = if (isInPictureInPictureModeCompat()) View.GONE else View.VISIBLE
             showSystemBars()
         }
     }
@@ -386,7 +338,6 @@ class MainActivity : Activity() {
         ) {
             webView.evaluateJavascript("document.body.classList.add('pip-mode')", null)
             topBar.visibility = View.GONE
-            tapTestStatus.visibility = View.GONE
             enterPictureInPictureMode(
                 PictureInPictureParams.Builder()
                     .setAspectRatio(Rational(16, 9))
@@ -402,10 +353,6 @@ class MainActivity : Activity() {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         if (::topBar.isInitialized) {
             topBar.visibility = if (isInPictureInPictureMode) View.GONE else View.VISIBLE
-        }
-        if (::tapTestStatus.isInitialized) {
-            tapTestStatus.visibility =
-                if (isInPictureInPictureMode) View.GONE else View.VISIBLE
         }
         if (::webView.isInitialized) {
             val script = if (isInPictureInPictureMode) {
