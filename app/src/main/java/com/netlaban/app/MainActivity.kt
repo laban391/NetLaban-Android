@@ -203,9 +203,14 @@ class MainActivity : Activity() {
             ): Boolean {
                 val target = request?.url ?: return false
                 if (!request.isForMainFrame) return false
-                val host = target.host ?: return true
-                return !(host.equals(appHost, ignoreCase = true) ||
-                    host.equals(liveHost, ignoreCase = true))
+                val host = target.host?.lowercase() ?: return true
+                val isAppHost = host == appHost || host == liveHost
+                // Keep the trusted CodeSpecters player inside this Android WebView
+                // if its own navigation attempts to leave the embedded frame.
+                // All other third-party top-level destinations remain blocked.
+                val isCodeSpectersHost =
+                    host == "codespecters.com" || host.endsWith(".codespecters.com")
+                return !(isAppHost || isCodeSpectersHost)
             }
 
             override fun onReceivedError(
