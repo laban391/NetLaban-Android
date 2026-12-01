@@ -22,11 +22,6 @@ body {
 .view { display:none; min-height:calc(100vh - 70px); }
 .view.active { display:block; }
 
-/* Keep the catalogue and navigation hidden until Firebase grants access. */
-body.auth-locked .view:not(.auth-view),
-body.auth-locked .bottom-nav { display:none !important; }
-body.auth-locked .auth-view.active { display:flex !important; }
-
 /* ===== Bottom Nav ===== */
 .bottom-nav {
   position:fixed; bottom:0; left:0; right:0; height:65px;
@@ -577,3 +572,77 @@ body.pip-mode .nexstream-frame {
 .verification-shell button:disabled { opacity:.55; }
 .verification-back { margin-top:12px; }
 @media (max-width:380px) { .verification-shell h1 { font-size:1.45rem; } .verification-icon { width:68px; height:68px; } }
+
+
+/* Immersive landscape movie playback. The player occupies the entire screen. */
+.player-fullscreen {
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  background:#000 !important;
+}
+body.player-fullscreen .bottom-nav,
+body.player-fullscreen .view:not(#view-player),
+body.player-fullscreen #view-player > :not(.player-wrap) {
+  display:none !important;
+}
+body.player-fullscreen #view-player {
+  display:block !important;
+  position:fixed !important;
+  inset:0 !important;
+  z-index:9999 !important;
+  width:100vw !important;
+  height:100vh !important;
+  height:100dvh !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  background:#000 !important;
+}
+body.player-fullscreen #view-player .player-wrap {
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  background:#000 !important;
+  overflow:hidden !important;
+}
+body.player-fullscreen #videoPlayer:not(.hidden),
+body.player-fullscreen .player-wrap .nexstream-frame:not(.hidden) {
+  display:block !important;
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:none !important;
+  aspect-ratio:auto !important;
+  border:0 !important;
+  border-radius:0 !important;
+  object-fit:contain !important;
+  background:#000 !important;
+}
+.player-fullscreen-exit {
+  display:none;
+  position:absolute;
+  z-index:10001;
+  top:max(12px, env(safe-area-inset-top));
+  right:max(12px, env(safe-area-inset-right));
+  padding:9px 14px;
+  border:1px solid rgba(255,255,255,.34);
+  border-radius:22px;
+  color:#fff;
+  background:rgba(10,14,25,.72);
+  font-size:13px;
+  font-weight:700;
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+body.player-fullscreen .player-fullscreen-exit { display:block; }
