@@ -141,6 +141,10 @@ class MainActivity : Activity() {
         webView.settings.mediaPlaybackRequiresUserGesture = false
         webView.settings.javaScriptCanOpenWindowsAutomatically = false
         webView.settings.setSupportMultipleWindows(false)
+        // Enable Chromium Safe Browsing where the Android WebView supports it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            webView.settings.safeBrowsingEnabled = true
+        }
         webView.settings.allowFileAccess = false
         webView.settings.allowContentAccess = false
 
@@ -149,6 +153,15 @@ class MainActivity : Activity() {
         webView.addJavascriptInterface(NetLabanBridge(), "NetLabanNative")
 
         webView.webChromeClient = object : WebChromeClient() {
+            // Do not create secondary windows for ad pop-ups or target=_blank links.
+            // The approved movie embed remains in the existing WebView iframe.
+            override fun onCreateWindow(
+                view: WebView?,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: android.os.Message?
+            ): Boolean = false
+
             override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
                 if (view == null) return
                 if (customFullscreenView != null) {
@@ -211,6 +224,16 @@ class MainActivity : Activity() {
                 val isCodeSpectersHost =
                     host == "codespecters.com" || host.endsWith(".codespecters.com")
                 return !(isAppHost || isCodeSpectersHost)
+            }
+
+            override fun onSafeBrowsingHit(
+                view: WebView?,
+                request: WebResourceRequest?,
+                threatType: Int,
+                callback: android.webkit.SafeBrowsingResponse?
+            ) {
+                // Never proceed to a URL WebView has identified as a known threat.
+                callback?.backToSafety(true)
             }
 
             override fun onReceivedError(
