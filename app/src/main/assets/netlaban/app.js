@@ -42,7 +42,6 @@
     authView.classList.add('active');
   }
   function enterApp(profile) {
-    document.body.classList.remove('auth-locked');
     currentProfile = { name: profile.name || '', email: profile.email || '' };
     authView.classList.remove('active');
     verificationView.classList.remove('active');
@@ -152,7 +151,6 @@
         if(user && (user.emailVerified || user.providerData.some(p=>p.providerId==='google.com'))) {
           enterApp({name:user.displayName||'',email:user.email||''});
         } else {
-          document.body.classList.add('auth-locked');
           nav.style.display='none';
           if(user && !user.emailVerified) showVerificationPage(user.email);
           else { verificationView.classList.remove('active'); authView.classList.add('active'); }
@@ -555,6 +553,35 @@
   const backBtn = document.getElementById('backBtn');
   const watchNowBtn = document.getElementById('watchNowBtn');
   const playerWrap = document.querySelector('.player-wrap');
+  const playerFullscreenExit = document.getElementById('playerFullscreenExit');
+
+  function setPlayerFullscreen(active) {
+    document.body.classList.toggle('player-fullscreen', Boolean(active));
+    try {
+      if (window.NetLabanNative && typeof window.NetLabanNative.setPlayerFullscreen === 'function') {
+        window.NetLabanNative.setPlayerFullscreen(Boolean(active));
+      } else if (active) {
+        playerWrap.requestFullscreen?.().then(() => {
+          try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (_) {}
+        }).catch(() => {});
+      } else {
+        if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+        try { screen.orientation?.unlock?.(); } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  playerFullscreenExit?.addEventListener('click', () => {
+    setPlayerFullscreen(false);
+    clearPlayerSource();
+    showView('home');
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && !window.NetLabanNative) {
+      document.body.classList.remove('player-fullscreen');
+    }
+  });
   const similarTitles = document.getElementById('similarTitles');
   const seriesEpisodesSection = document.getElementById('seriesEpisodesSection');
   const seasonSelect = document.getElementById('seasonSelect');
@@ -630,6 +657,12 @@
   // NEW: Android Back-button handler.
   // Keeps the NexStream player open instead of navigating away.
   window.netlabanHandleAndroidBack = () => {
+    if (document.body.classList.contains('player-fullscreen')) {
+      setPlayerFullscreen(false);
+      clearPlayerSource();
+      showView('home');
+      return true;
+    }
     if (
       !nexStreamActive ||
       !views.player.classList.contains('active')
@@ -962,6 +995,7 @@
   watchNowBtn.addEventListener('click', () => {
     if (!currentMovie) return;
 
+    setPlayerFullscreen(true);
     clearPlayerSource();
 
     if (
@@ -1084,6 +1118,7 @@
   };
 
   backBtn.onclick = () => {
+    setPlayerFullscreen(false);
     clearPlayerSource();
     if (reviewChannel) { reviewChannel(); reviewChannel = null; }
     videoPlayer.classList.remove('hidden');
