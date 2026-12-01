@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="auth-locked">
+<body>
 
 <section id="view-auth" class="auth-view active">
   <div class="auth-orb auth-orb-one"></div><div class="auth-orb auth-orb-two"></div>
@@ -183,6 +183,7 @@
 <section id="view-player" class="view">
   <button class="back-btn" id="backBtn">← Back</button>
   <div class="player-wrap">
+    <button id="playerFullscreenExit" class="player-fullscreen-exit" type="button" aria-label="Exit full-screen landscape viewing">✕ Exit</button>
     <video id="videoPlayer" controls playsinline webkit-playsinline preload="metadata" poster="" aria-label="Full movie player"></video>
   </div>
   <div class="player-links">
