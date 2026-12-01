@@ -1023,8 +1023,10 @@
           ? `tv/${mediaId}/${selectedSeasonNumber}/${selectedEpisodeNumber}`
           : `movie/${mediaId}`;
 
+      // Load the provider's embedded player directly inside NetLaban and
+      // request autoplay. No external browser/window or player-picker is used.
       const requestedSrc =
-        `https://api.codespecters.com/embed/${embedPath}?apikey=${encodeURIComponent(NEXSTREAM_API_KEY)}`;
+        `https://api.codespecters.com/embed/${embedPath}?apikey=${encodeURIComponent(NEXSTREAM_API_KEY)}&autoplay=1`;
 
       playerStatus.textContent =
         currentMovie.mediaType === 'tv'
