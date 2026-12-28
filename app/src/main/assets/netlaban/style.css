@@ -1364,3 +1364,10 @@ body.player-minimized #view-player .player-wrap.mini-player-floating{
 .mini-player-overlay .mini-player-divider{
   position:relative!important;z-index:3!important;
 }
+
+body.player-minimized .player-wrap.mini-player-floating #videoPlayer,
+body.player-minimized .player-wrap.mini-player-floating iframe{
+  display:block!important;width:100%!important;height:100%!important;
+  min-height:0!important;max-height:none!important;aspect-ratio:auto!important;
+  border:0!important;border-radius:9px!important;
+}
