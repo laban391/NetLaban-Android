@@ -177,10 +177,11 @@
   navBtns.forEach(button => {
     button.onclick = () => {
       if (views.player.classList.contains('active') && currentMovie) {
-        minimizePlayer(button.dataset.route);
-      } else {
-        showView(button.dataset.route);
+        // Native Android PiP is the only floating-player mode in the app.
+        enterNativePictureInPicture();
+        return;
       }
+      showView(button.dataset.route);
     };
   });
 
@@ -758,6 +759,26 @@
     } catch (_) {}
   }
 
+  function enterNativePictureInPicture() {
+    if (!currentMovie || !window.NetLabanNative ||
+        typeof window.NetLabanNative.enterPictureInPicture !== 'function') {
+      window.showToast?.('Native Picture-in-Picture is available while a movie is playing on Android.');
+      return false;
+    }
+    // Keep the original player and iframe in place. Android owns the PiP
+    // window, its positioning, resizing and system playback controls.
+    setNativePipEligible(true);
+    document.getElementById('miniPlayerOverlay')?.classList.add('hidden');
+    document.body.classList.add('pip-mode');
+    try {
+      window.NetLabanNative.enterPictureInPicture();
+      return true;
+    } catch (_) {
+      document.body.classList.remove('pip-mode');
+      return false;
+    }
+  }
+
   videoPlayer.addEventListener('playing', () => setNativePipEligible(true));
   videoPlayer.addEventListener('pause', () => {
     if (!nexStreamActive) setNativePipEligible(false);
@@ -1014,25 +1035,18 @@
   });
 
   window.netlabanHandleAndroidBack = () => {
-    // A single Android Back press exits fullscreen and docks the live player,
-    // rather than leaving the user on a full-screen player with no visible popup.
-    if (document.body.classList.contains('player-fullscreen')) {
-      setPlayerFullscreen(false);
-      if (currentMovie && views.player.classList.contains('active')) {
-        returnedFromExternalPage = true;
-        handleAppReturn();
-        return minimizePlayer('home');
-      }
-      showView('player');
-      return true;
-    }
-    // Keep the app open while a movie is already floating in the in-app mini-player.
-    if (playerIsMinimized) return true;
+    // Android Back now enters the real system PiP window instead of creating
+    // the old draggable in-app imitation.
     if (currentMovie && views.player.classList.contains('active')) {
+      if (document.body.classList.contains('player-fullscreen')) {
+        setPlayerFullscreen(false);
+      }
       returnedFromExternalPage = true;
       handleAppReturn();
-      return minimizePlayer('home');
+      return enterNativePictureInPicture();
     }
+    // If the system PiP window was already active, leave it to Android.
+    if (document.body.classList.contains('pip-mode')) return true;
     return false;
   };
 
