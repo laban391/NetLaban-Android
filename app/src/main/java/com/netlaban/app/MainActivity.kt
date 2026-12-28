@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.util.Rational
 import android.view.Gravity
 import android.view.View
@@ -36,6 +37,20 @@ class MainActivity : Activity() {
     private var previousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     private var customPreviousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     private var playerFullscreenActive = false
+    private val observedResourceHosts =
+        java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    private fun recordShieldHost(hostValue: String, blocked: Boolean, source: String) {
+        val host = hostValue.lowercase()
+        if (host.isBlank() || host == appHost || host == liveHost ||
+            host == "appassets.androidplatform.net") return
+        if (observedResourceHosts.add(host)) {
+            Log.d(
+                "NetLabanShieldProbe",
+                "$source host=$host blocked=$blocked"
+            )
+        }
+    }
 
     // Curated ad, pop-under, push-notification and tracking endpoints.
     // Keep player/CDN hosts out of this list to avoid breaking playback.
@@ -232,7 +247,9 @@ class MainActivity : Activity() {
 
                 // Reject known ad-network navigations even when they originate inside
                 // the cross-origin player iframe (common pop-under/redirect path).
-                if (isBlockedHost(host)) return true
+                val blocked = isBlockedHost(host)
+                recordShieldHost(host, blocked, "NAVIGATION")
+                if (blocked) return true
 
                 if (!request.isForMainFrame) return false
 
@@ -274,7 +291,9 @@ class MainActivity : Activity() {
             ): WebResourceResponse? {
                 val url = request?.url ?: return null
                 val host = url.host ?: ""
-                if (isBlockedHost(host)) {
+                val blocked = isBlockedHost(host)
+                recordShieldHost(host, blocked, "RESOURCE")
+                if (blocked) {
                     return WebResourceResponse(
                         "text/plain", "utf-8", 204, "Blocked",
                         emptyMap(), ByteArrayInputStream(ByteArray(0))
