@@ -860,7 +860,6 @@
   const closeMiniPlayer = document.getElementById('closeMiniPlayer');
   const miniControls = miniOverlay.querySelector('.mini-player-controls');
   const miniDragHandle = document.getElementById('miniPlayerDragHandle');
-  const playerWrapPlaceholder = document.createComment('NetLaban player original position');
   let playerIsMinimized = false;
   let miniDrag = null;
   let miniPosition = null;
@@ -875,6 +874,24 @@
     };
   }
 
+  function syncMiniPlayerSurface() {
+    if (!playerIsMinimized) return;
+    const rect = miniMount.getBoundingClientRect();
+    // Keep the SAME live iframe node in its original DOM position. Only
+    // reposition its wrapper over the visible mini-player video window.
+    playerWrap.style.setProperty('position', 'fixed', 'important');
+    playerWrap.style.setProperty('left', rect.left + 'px', 'important');
+    playerWrap.style.setProperty('top', rect.top + 'px', 'important');
+    playerWrap.style.setProperty('width', rect.width + 'px', 'important');
+    playerWrap.style.setProperty('height', rect.height + 'px', 'important');
+    playerWrap.style.setProperty('min-height', '0', 'important');
+    playerWrap.style.setProperty('z-index', '8999', 'important');
+  }
+
+  function resetMiniPlayerSurface() {
+    ['position','left','top','right','bottom','width','height','min-height','z-index'].forEach(name => playerWrap.style.removeProperty(name));
+  }
+
   function applyMiniPosition(left, top) {
     miniPosition = clampMiniPosition(left, top);
     // Use inline !important so the fixed default CSS anchor cannot
@@ -883,6 +900,7 @@
     miniOverlay.style.setProperty('top', miniPosition.top + 'px', 'important');
     miniOverlay.style.setProperty('right', 'auto', 'important');
     miniOverlay.style.setProperty('bottom', 'auto', 'important');
+    requestAnimationFrame(syncMiniPlayerSurface);
   }
 
   function positionMiniPlayerDefault() {
@@ -895,8 +913,7 @@
   function minimizePlayer(destination = 'home') {
     if (!currentMovie || !views.player.classList.contains('active')) return false;
     setPlayerFullscreen(false);
-    if (!playerWrapPlaceholder.parentNode) playerWrap.parentNode.insertBefore(playerWrapPlaceholder, playerWrap);
-    miniMount.appendChild(playerWrap);
+    // Do not detach/reparent the provider iframe: doing so reloads the stream.
     playerWrap.classList.add('mini-player-floating');
     miniTitle.textContent = currentMovie.title || 'Now playing';
     expandMiniPlayer.textContent='▶';
@@ -906,17 +923,14 @@
     playerIsMinimized = true;
     showView(destination);
     if (miniPosition) applyMiniPosition(miniPosition.left, miniPosition.top);
-    else requestAnimationFrame(positionMiniPlayerDefault);
+    else requestAnimationFrame(() => { positionMiniPlayerDefault(); syncMiniPlayerSurface(); });
     return true;
   }
 
   function restorePlayer() {
     if (!playerIsMinimized) return;
-    if (playerWrapPlaceholder.parentNode) {
-      playerWrapPlaceholder.parentNode.insertBefore(playerWrap, playerWrapPlaceholder);
-      playerWrapPlaceholder.remove();
-    }
     playerWrap.classList.remove('mini-player-floating');
+    resetMiniPlayerSurface();
     miniOverlay.classList.add('hidden');
     playerIsMinimized = false;
     showView('player');
@@ -971,11 +985,8 @@
   
   closeMiniPlayer?.addEventListener('click', event => {
     event.stopPropagation();
-    if (playerWrapPlaceholder.parentNode) {
-      playerWrapPlaceholder.parentNode.insertBefore(playerWrap, playerWrapPlaceholder);
-      playerWrapPlaceholder.remove();
-    }
     playerWrap.classList.remove('mini-player-floating');
+    resetMiniPlayerSurface();
     miniOverlay.classList.add('hidden');
     playerIsMinimized = false;
     miniPosition = null;
@@ -1227,11 +1238,8 @@
   async function openMovie(movie) {
     if (playerIsMinimized) {
       // Opening a different title intentionally replaces the current stream.
-      if (playerWrapPlaceholder.parentNode) {
-        playerWrapPlaceholder.parentNode.insertBefore(playerWrap, playerWrapPlaceholder);
-        playerWrapPlaceholder.remove();
-      }
       playerWrap.classList.remove('mini-player-floating');
+      resetMiniPlayerSurface();
       miniOverlay.classList.add('hidden');
       playerIsMinimized = false;
       clearPlayerSource();
