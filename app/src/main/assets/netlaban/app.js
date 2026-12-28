@@ -1539,7 +1539,11 @@
 
   backBtn.onclick = () => {
     if (reviewChannel) { reviewChannel(); reviewChannel = null; }
-    minimizePlayer();
+    if (currentMovie) {
+      enterNativePictureInPicture();
+    } else {
+      showView('home');
+    }
   };
 
   // Initialize
