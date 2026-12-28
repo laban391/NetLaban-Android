@@ -768,3 +768,15 @@ body {
     font-size: .70rem;
   }
 }
+
+
+.player-wrap .trailer-preview-frame {
+  display:block;
+  width:100%;
+  aspect-ratio:16/9;
+  min-height:220px;
+  border:0;
+  border-radius:18px;
+  background:#05060b;
+}
+.player-wrap .trailer-preview-frame.hidden { display:none; }
