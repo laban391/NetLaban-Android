@@ -199,10 +199,21 @@
     );
   };
 
+  function toggleFavorite(movie){
+    if(!movie)return;
+    const index=favorites.findIndex(item=>String(item.id)===String(movie.id)&&item.mediaType===movie.mediaType);
+    if(index>=0)favorites.splice(index,1);else favorites.push(movie);
+    localStorage.setItem('fs_favs',JSON.stringify(favorites));renderFavorites();
+    window.showToast?.(index>=0?'Removed from favorites':'Added to favorites');
+  }
+
   // Movie cards
   function makePosterCard(movie) {
     const card = document.createElement('div');
     card.className = 'poster-card';
+    const trendingContainer = document.getElementById('row-trending');
+    const isTrending = Boolean(trendingContainer && trendingContainer.contains(card) === false && arguments.length && movie && document.getElementById('row-trending')?.dataset.rendering === 'true');
+    if (isTrending) card.classList.add('ranked-poster');
 
     const image = document.createElement('img');
     image.loading = 'lazy';
@@ -216,6 +227,14 @@
     title.textContent = movie.title;
 
     card.appendChild(image);
+    if (isTrending) {
+      const rank = document.createElement('span'); rank.className='poster-rank'; rank.textContent=String((Number(card.dataset.rank)||0)+1);
+      const rating = document.createElement('span'); rating.className='poster-rating'; rating.textContent='★ '+(movie.rating||'NR');
+      const quality = document.createElement('span'); quality.className='poster-quality'; quality.textContent='HD';
+      const quick = document.createElement('button'); quick.type='button'; quick.className='poster-quick-play'; quick.textContent='▶'; quick.setAttribute('aria-label','Open '+movie.title);
+      quick.addEventListener('click',event=>{event.stopPropagation();openMovie(movie);});
+      card.append(rank,rating,quality,quick);
+    }
     card.appendChild(title);
     card.onclick = () => openMovie(movie);
 
@@ -225,6 +244,7 @@
   function renderRow(containerId, movies) {
     const element = document.getElementById(containerId);
     element.innerHTML = '';
+    element.dataset.rendering = containerId === 'row-trending' ? 'true' : 'false';
 
     if (!movies || !movies.length) {
       element.innerHTML =
@@ -232,9 +252,19 @@
       return;
     }
 
-    movies.forEach(movie =>
-      element.appendChild(makePosterCard(movie))
-    );
+    movies.forEach((movie,index) => {
+      const card=makePosterCard(movie);
+      if(containerId==='row-trending'){
+        card.classList.add('ranked-poster');
+        const rank=document.createElement('span');rank.className='poster-rank';rank.textContent=String(index+1);
+        const rating=document.createElement('span');rating.className='poster-rating';rating.textContent='★ '+(movie.rating||'NR');
+        const quality=document.createElement('span');quality.className='poster-quality';quality.textContent='HD';
+        const quick=document.createElement('button');quick.type='button';quick.className='poster-quick-play';quick.textContent='▶';quick.setAttribute('aria-label','Open '+movie.title);
+        quick.addEventListener('click',event=>{event.stopPropagation();openMovie(movie);});
+        card.insertBefore(rank,card.firstChild);card.append(rating,quality,quick);
+      }
+      element.appendChild(card);
+    });
   }
 
 
@@ -275,6 +305,8 @@
     const heroDesc = document.getElementById('featuredDesc');
     const heroPlay = document.getElementById('featuredPlayBtn');
     const dots = [...hero.querySelectorAll('.featured-dots i')];
+    const watchlistButton = document.getElementById('featuredWatchlistBtn');
+    if (watchlistButton) watchlistButton.onclick = () => toggleFavorite(movie);
     heroIndex = index;
     hero.classList.add('hero-changing');
     window.setTimeout(() => {
@@ -286,8 +318,10 @@
         hero.style.backgroundImage = `linear-gradient(90deg,rgba(5,7,12,.98) 0%,rgba(5,7,12,.72) 48%,rgba(5,7,12,.12) 100%),url("${backdrop}")`;
         hero.classList.add('has-image');
       }
-      heroPlay.textContent = '▶ View title';
+      heroPlay.textContent = '▶ Play Now';
       heroPlay.onclick = () => openMovie(movie);
+      const watchlistButton=document.getElementById('featuredWatchlistBtn');
+      if(watchlistButton)watchlistButton.onclick=()=>toggleFavorite(movie);
       dots.forEach((dot, i) => {
         dot.classList.toggle('active', i === index % Math.max(1, dots.length));
       });
@@ -768,9 +802,61 @@
   const miniMount = document.getElementById('miniPlayerMount');
   const miniTitle = document.getElementById('miniPlayerTitle');
   const continueSection = document.getElementById('continueWatchingSection');
-  const continueCard = document.getElementById('continueWatchingCard');
-  const continueTitle = document.getElementById('continueWatchingTitle');
-  const continueThumb = document.getElementById('continueWatchingThumb');
+  const continueList = document.getElementById('continueWatchingList');
+  const continueSeeAll = document.getElementById('continueSeeAll');
+  const continueModal = document.getElementById('continueModal');
+  const continueModalGrid = document.getElementById('continueModalGrid');
+  const continueModalClose = document.getElementById('continueModalClose');
+  const miniSubtitle = document.getElementById('miniPlayerSubtitle');
+  const CONTINUE_KEY = 'fs_continue_list';
+  let continueItems = [];
+  let continueSeeded = false;
+
+  function saveContinueItems(){ localStorage.setItem(CONTINUE_KEY,JSON.stringify(continueItems.slice(0,15))); }
+  function makeContinueCard(item, modal=false){
+    const card=document.createElement('article');card.className='continue-card';
+    const image=document.createElement('img');image.loading='lazy';image.src=item.backdrop||item.poster||'';image.alt='';
+    const shade=document.createElement('div');shade.className='continue-card-shade';
+    const copy=document.createElement('div');copy.className='continue-card-copy';
+    const title=document.createElement('strong');title.textContent=item.title;
+    const progress=document.createElement('div');progress.className='continue-progress';const fill=document.createElement('i');fill.style.width=Math.max(3,Math.min(98,Number(item.progress)||0))+'%';progress.append(fill);
+    const play=document.createElement('button');play.type='button';play.className='continue-card-play';play.textContent='▶';play.setAttribute('aria-label','Continue '+item.title);
+    const remove=document.createElement('button');remove.type='button';remove.className='continue-card-remove';remove.textContent='×';remove.setAttribute('aria-label','Remove '+item.title);
+    copy.append(title,progress);card.append(image,shade,copy,play,remove);
+    card.addEventListener('click',()=>{if(modal)continueModal.classList.add('hidden');openMovie(item);});
+    play.addEventListener('click',event=>{event.stopPropagation();if(modal)continueModal.classList.add('hidden');openMovie(item);});
+    remove.addEventListener('click',event=>{event.stopPropagation();continueItems=continueItems.filter(x=>String(x.id)!==String(item.id)||x.mediaType!==item.mediaType);saveContinueItems();renderContinueWatching();if(modal)renderContinueModal();});
+    return card;
+  }
+  function renderContinueWatching(){
+    continueList.innerHTML='';
+    continueItems.forEach(item=>continueList.appendChild(makeContinueCard(item)));
+    continueSection.classList.toggle('hidden',continueItems.length===0);
+  }
+  function renderContinueModal(){continueModalGrid.innerHTML='';continueItems.forEach(item=>continueModalGrid.appendChild(makeContinueCard(item,true)));}
+  function addContinueItem(movie,progress=0){
+    if(!movie)return;
+    const key=x=>String(x.id)+':'+(x.mediaType||'movie');
+    continueItems=continueItems.filter(x=>key(x)!==key(movie));
+    continueItems.unshift({...movie,progress:Number(progress)||0,updatedAt:Date.now()});
+    continueItems=continueItems.slice(0,15);saveContinueItems();renderContinueWatching();
+  }
+  async function seedContinueShowcase(){
+    if(localStorage.getItem('fs_continue_seeded')==='1')return;
+    const titles=['John Wick','Interstellar','Inception'];
+    const progress=[68,45,32];
+    try{
+      const found=await Promise.all(titles.map(title=>API.search(title).then(data=>data.results.find(m=>m.title.toLowerCase()===title.toLowerCase()&&m.mediaType==='movie')||null).catch(()=>null)));
+      found.forEach((movie,index)=>{if(movie&&!continueItems.some(x=>String(x.id)===String(movie.id)&&x.mediaType===movie.mediaType))continueItems.push({...movie,progress:progress[index],showcase:true});});
+      continueItems=continueItems.slice(0,15);saveContinueItems();localStorage.setItem('fs_continue_seeded','1');renderContinueWatching();
+    }catch(_){}
+  }
+  try{continueItems=JSON.parse(localStorage.getItem(CONTINUE_KEY)||'[]');if(!Array.isArray(continueItems))continueItems=[];}catch(_){continueItems=[];}
+  renderContinueWatching();seedContinueShowcase();
+  continueSeeAll?.addEventListener('click',()=>{renderContinueModal();continueModal.classList.remove('hidden');});
+  continueModalClose?.addEventListener('click',()=>continueModal.classList.add('hidden'));
+  continueModal?.addEventListener('click',event=>{if(event.target===continueModal)continueModal.classList.add('hidden');});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape')continueModal?.classList.add('hidden');});
   const expandMiniPlayer = document.getElementById('expandMiniPlayer');
   const closeMiniPlayer = document.getElementById('closeMiniPlayer');
   const miniControls = miniOverlay.querySelector('.mini-player-controls');
@@ -812,12 +898,9 @@
     miniMount.appendChild(playerWrap);
     playerWrap.classList.add('mini-player-floating');
     miniTitle.textContent = currentMovie.title || 'Now playing';
-    continueTitle.textContent = currentMovie.title || 'Your movie';
-    const artwork = currentMovie.backdrop || currentMovie.poster || currentMovie.poster_path || '';
-    if (artwork) {
-      const imageUrl = artwork.startsWith('http') ? artwork : `https://image.tmdb.org/t/p/w500${artwork}`;
-      continueThumb.src = imageUrl;
-    }
+    expandMiniPlayer.textContent='▶';
+    miniSubtitle.textContent = currentMovie.mediaType==='tv' ? 'TV series · Playing' : 'Movie · Playing';
+    addContinueItem(currentMovie,0);
     continueSection.classList.remove('hidden');
     miniOverlay.classList.remove('hidden');
     playerIsMinimized = true;
@@ -879,8 +962,13 @@
     surface.addEventListener('pointercancel', endMiniPointerDrag);
   });
 
-  expandMiniPlayer?.addEventListener('click', restorePlayer);
-  continueCard?.addEventListener('click', restorePlayer);
+  expandMiniPlayer?.addEventListener('click', event => {
+    event.stopPropagation();
+    if(nexStreamActive){restorePlayer();return;}
+    if(videoPlayer.paused){videoPlayer.play().catch(()=>restorePlayer());expandMiniPlayer.textContent='Ⅱ';}
+    else{videoPlayer.pause();expandMiniPlayer.textContent='▶';}
+  });
+  
   closeMiniPlayer?.addEventListener('click', event => {
     event.stopPropagation();
     if (playerWrapPlaceholder.parentNode) {
@@ -898,6 +986,14 @@
 
   window.addEventListener('resize', () => {
     if (playerIsMinimized && miniPosition) applyMiniPosition(miniPosition.left, miniPosition.top);
+  });
+
+  videoPlayer.addEventListener('timeupdate',()=>{
+    if(!currentMovie||!Number.isFinite(videoPlayer.duration)||videoPlayer.duration<=0)return;
+    const progress=Math.round(videoPlayer.currentTime/videoPlayer.duration*100);
+    const key=String(currentMovie.id)+':'+(currentMovie.mediaType||'movie');
+    const item=continueItems.find(x=>String(x.id)+':'+(x.mediaType||'movie')===key);
+    if(item&&Math.abs((item.progress||0)-progress)>=2){item.progress=progress;item.updatedAt=Date.now();saveContinueItems();renderContinueWatching();}
   });
 
   window.netlabanHandleAndroidBack = () => {
@@ -1272,6 +1368,7 @@
 
   watchNowBtn.addEventListener('click', () => {
     if (!currentMovie) return;
+    addContinueItem(currentMovie,0);
 
     setPlayerFullscreen(true);
     clearPlayerSource();
