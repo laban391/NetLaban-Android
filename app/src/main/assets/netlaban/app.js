@@ -176,10 +176,11 @@
 
   navBtns.forEach(button => {
     button.onclick = () => {
-      if (views.player.classList.contains('active')) {
-        clearPlayerSource();
+      if (views.player.classList.contains('active') && currentMovie) {
+        minimizePlayer();
+      } else {
+        showView(button.dataset.route);
       }
-      showView(button.dataset.route);
     };
   });
 
@@ -702,8 +703,8 @@
     }
   }
 
-  // In-app floating player: detach the live player element rather than
-  // reloading its iframe, so playback can continue while browsing the app.
+  // In-app floating player: keep the player in its original DOM position.
+  // CSS changes its position and size; the iframe is never re-parented.
   const miniOverlay = document.getElementById('miniPlayerOverlay');
   const miniMount = document.getElementById('miniPlayerMount');
   const miniTitle = document.getElementById('miniPlayerTitle');
@@ -714,16 +715,12 @@
   const continueThumb = document.getElementById('continueWatchingThumb');
   const expandMiniPlayer = document.getElementById('expandMiniPlayer');
   const closeMiniPlayer = document.getElementById('closeMiniPlayer');
-  const playerWrapPlaceholder = document.createComment('NetLaban player position');
   let playerIsMinimized = false;
 
   function minimizePlayer() {
     if (!currentMovie || !views.player.classList.contains('active')) return false;
     setPlayerFullscreen(false);
-    if (playerWrap.parentNode !== miniMount) {
-      playerWrap.parentNode.insertBefore(playerWrapPlaceholder, playerWrap);
-      miniMount.appendChild(playerWrap);
-    }
+    playerWrap.classList.add('mini-player-floating');
     miniTitle.textContent = currentMovie.title || 'Now playing';
     const artwork = currentMovie.backdrop || currentMovie.poster || currentMovie.poster_path || '';
     if (artwork) {
@@ -741,8 +738,7 @@
 
   function restorePlayer() {
     if (!playerIsMinimized) return;
-    playerWrapPlaceholder.parentNode?.insertBefore(playerWrap, playerWrapPlaceholder);
-    playerWrapPlaceholder.remove();
+    playerWrap.classList.remove('mini-player-floating');
     miniOverlay.classList.add('hidden');
     playerIsMinimized = false;
     showView('player');
@@ -750,16 +746,11 @@
 
   expandMiniPlayer?.addEventListener('click', restorePlayer);
   continueCard?.addEventListener('click', restorePlayer);
-  miniMount?.addEventListener('click', event => {
-    if (event.target === miniMount) restorePlayer();
-  });
+  miniMount?.addEventListener('click', restorePlayer);
   closeMiniPlayer?.addEventListener('click', () => {
-    if (playerIsMinimized) {
-      playerWrapPlaceholder.parentNode?.insertBefore(playerWrap, playerWrapPlaceholder);
-      playerWrapPlaceholder.remove();
-      miniOverlay.classList.add('hidden');
-      playerIsMinimized = false;
-    }
+    playerWrap.classList.remove('mini-player-floating');
+    miniOverlay.classList.add('hidden');
+    playerIsMinimized = false;
     clearPlayerSource();
     continueSection?.classList.add('hidden');
     showView('home');
@@ -983,10 +974,8 @@
 
   async function openMovie(movie) {
     if (playerIsMinimized) {
-      // Restore the player node before opening another title so the next
-      // playback session is attached to its original player container.
-      playerWrapPlaceholder.parentNode?.insertBefore(playerWrap, playerWrapPlaceholder);
-      playerWrapPlaceholder.remove();
+      // Opening a different title intentionally replaces the current stream.
+      playerWrap.classList.remove('mini-player-floating');
       miniOverlay.classList.add('hidden');
       playerIsMinimized = false;
       clearPlayerSource();
