@@ -611,7 +611,7 @@
 
   const trailerFrame = document.createElement('iframe');
   trailerFrame.className = 'trailer-preview-frame hidden';
-  trailerFrame.title = 'Official Vimeo trailer preview';
+  trailerFrame.title = 'Official trailer preview';
   trailerFrame.allow = 'autoplay; encrypted-media; picture-in-picture';
   trailerFrame.allowFullscreen = true;
   trailerFrame.loading = 'lazy';
@@ -994,14 +994,30 @@
             .join('\n\n') || 'No description available.';
 
         if (details.trailerKey) {
-          trailerFrame.src =
-            `https://player.vimeo.com/video/${encodeURIComponent(details.trailerKey)}?autoplay=1&muted=0&controls=0&title=0&byline=0&portrait=0&dnt=1`;
+          if (details.trailerProvider === 'youtube') {
+            const params = new URLSearchParams({
+              autoplay: '1',
+              mute: '0',
+              playsinline: '1',
+              controls: '0',
+              rel: '0',
+              modestbranding: '1',
+              iv_load_policy: '3',
+              disablekb: '1',
+              fs: '0'
+            });
+            trailerFrame.src =
+              `https://www.youtube-nocookie.com/embed/${encodeURIComponent(details.trailerKey)}?${params.toString()}`;
+          } else {
+            trailerFrame.src =
+              `https://player.vimeo.com/video/${encodeURIComponent(details.trailerKey)}?autoplay=1&muted=0&controls=0&title=0&byline=0&portrait=0&dnt=1`;
+          }
           trailerFrame.classList.remove('hidden');
           playerStatus.textContent =
-            'Playing official trailer preview with audio enabled.';
+            'Playing trailer preview with audio requested. Player branding may still appear.';
         } else {
           playerStatus.textContent =
-            'No clean Vimeo trailer preview is available for this title. Select Watch Now to check full playback availability.';
+            'No trailer preview is listed for this title. Select Watch Now to check full playback availability.';
         }
 
         loadSimilarTitles(currentMovie);
