@@ -32,7 +32,7 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var rootLayout: LinearLayout
     private lateinit var topBar: LinearLayout
-    private var shieldsEnabled = true
+    @Volatile private var shieldsEnabled = true
     @Volatile private var pipEligible = false
     private var customFullscreenView: View? = null
     private var customFullscreenCallback: WebChromeClient.CustomViewCallback? = null
@@ -83,6 +83,9 @@ class MainActivity : Activity() {
         fun setPlayerFullscreen(active: Boolean) {
             runOnUiThread { setNativePlayerFullscreen(active) }
         }
+
+        @JavascriptInterface
+        fun areShieldsEnabled(): Boolean = shieldsEnabled
     }
 
     @SuppressLint("SetJavaScriptEnabled")
