@@ -933,3 +933,59 @@ body{
 #expandMiniPlayer{background:linear-gradient(120deg,#ffad1f,#f45d12);border:0}
 #closeMiniPlayer{font-size:1.25rem}
 @media(max-width:380px){.continue-card img{width:76px;flex-basis:76px}.mini-player-thumb{width:78px;flex-basis:78px}}
+
+
+/* Persistent floating player: keep the iframe in its original DOM node. */
+.player-wrap.mini-player-floating {
+  position:fixed !important;
+  z-index:650 !important;
+  right:12px !important;
+  bottom:calc(145px + env(safe-area-inset-bottom)) !important;
+  left:auto !important;
+  top:auto !important;
+  width:min(48vw, 230px) !important;
+  height:auto !important;
+  min-height:0 !important;
+  aspect-ratio:16/9 !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  border:1px solid rgba(255,145,34,.9) !important;
+  border-radius:13px !important;
+  box-shadow:0 12px 34px rgba(0,0,0,.65),0 0 18px rgba(255,130,0,.16) !important;
+  background:#000 !important;
+}
+.player-wrap.mini-player-floating #videoPlayer,
+.player-wrap.mini-player-floating iframe {
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  aspect-ratio:16/9 !important;
+  border:0 !important;
+  border-radius:12px !important;
+  object-fit:contain !important;
+}
+.player-wrap.mini-player-floating .player-fullscreen-exit { display:none !important; }
+.mini-player-overlay {
+  z-index:649 !important;
+  left:auto !important;
+  right:12px !important;
+  bottom:calc(84px + env(safe-area-inset-bottom)) !important;
+  width:min(48vw,230px) !important;
+  min-height:48px !important;
+  padding:6px !important;
+  gap:5px !important;
+  border-radius:12px !important;
+  background:rgba(15,17,25,.98) !important;
+}
+.mini-player-overlay .mini-player-mount,
+.mini-player-overlay .mini-player-thumb { display:none !important; }
+.mini-player-controls { gap:5px !important; }
+.mini-player-copy strong { font-size:.68rem !important; }
+.mini-player-copy small { font-size:.58rem !important; }
+.mini-player-controls button { width:29px !important;height:29px !important;flex-basis:29px !important; }
+@media(max-width:380px) {
+  .player-wrap.mini-player-floating { width:48vw !important; right:9px !important; }
+  .mini-player-overlay { width:48vw !important; right:9px !important; }
+}
