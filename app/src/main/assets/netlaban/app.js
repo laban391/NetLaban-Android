@@ -714,6 +714,7 @@
   const expandMiniPlayer = document.getElementById('expandMiniPlayer');
   const closeMiniPlayer = document.getElementById('closeMiniPlayer');
   const miniControls = miniOverlay.querySelector('.mini-player-controls');
+  const miniDragHandle = document.getElementById('miniPlayerDragHandle');
   const playerWrapPlaceholder = document.createComment('NetLaban player original position');
   let playerIsMinimized = false;
   let miniDrag = null;
@@ -811,7 +812,7 @@
     if (!wasDrag) restorePlayer();
   }
 
-  [miniMount, miniControls].forEach(surface => {
+  [miniDragHandle, miniControls].forEach(surface => {
     surface.addEventListener('pointerdown', beginMiniPointerDrag);
     surface.addEventListener('pointermove', moveMiniPointerDrag);
     surface.addEventListener('pointerup', endMiniPointerDrag);
