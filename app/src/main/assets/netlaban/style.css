@@ -1196,3 +1196,52 @@ body.player-minimized #view-player{display:block!important;height:0!important;mi
 body.player-minimized #view-player>:not(.player-wrap){display:none!important}
 body.player-minimized .player-wrap.mini-player-floating{pointer-events:auto!important}
 @media(max-width:380px){.mini-player-overlay{width:244px!important;right:8px!important}.continue-card{flex-basis:268px}}
+
+
+/* === Screenshot-matched NetLaban home layout === */
+.home-category-strip{
+  display:flex;gap:8px;align-items:center;overflow-x:auto;overscroll-behavior-x:contain;
+  padding:8px 16px 13px;margin:0;scrollbar-width:none;
+  background:linear-gradient(180deg,rgba(7,9,15,.92),rgba(7,9,15,.45));
+}
+.home-category-strip::-webkit-scrollbar{display:none}
+.home-category-chip{
+  flex:0 0 auto;padding:8px 13px;border:1px solid rgba(255,255,255,.08);
+  border-radius:999px;background:rgba(20,23,32,.78);color:#aeb4c2;
+  font:600 .68rem 'Plus Jakarta Sans',sans-serif;white-space:nowrap;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;
+}
+.home-category-chip.active{
+  color:#fff;border-color:transparent;
+  background:linear-gradient(135deg,#ff9a00,#ff4b12);
+  box-shadow:0 4px 15px rgba(255,103,0,.25);
+}
+.hero-header{padding-top:calc(8px + env(safe-area-inset-top))}
+.brand-row{min-height:38px}
+.logo{font-size:1.15rem}
+.home-search-box{min-height:43px}
+.featured-hero{min-height:340px;margin:4px 13px 22px}
+.row-section{scroll-margin-top:16px}
+.row-title{display:flex;align-items:center;gap:8px}
+.row-title:before{
+  content:"";display:block;width:3px;height:18px;border-radius:8px;
+  background:linear-gradient(180deg,#ffad36,#ff4b13);box-shadow:0 0 10px rgba(255,120,0,.28)
+}
+.continue-section{scroll-margin-top:18px}
+.bottom-nav{z-index:800}
+.mini-player-overlay{
+  width:min(244px,calc(100vw - 24px))!important;
+  max-height:calc(100vh - 110px - env(safe-area-inset-bottom))!important;
+}
+.mini-player-overlay .mini-player-drag-handle{
+  height:28px!important;cursor:grab!important;touch-action:none!important;
+}
+.mini-player-overlay .mini-player-controls{cursor:grab!important;touch-action:none!important}
+.mini-player-overlay .mini-player-controls button{touch-action: manipulation!important}
+@media(max-width:600px){
+  .featured-hero{min-height:330px}
+  .home-category-strip{padding-left:14px;padding-right:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .home-category-chip{transition:none}
+}
