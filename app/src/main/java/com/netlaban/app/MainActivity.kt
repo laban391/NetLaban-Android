@@ -2,6 +2,7 @@ package com.netlaban.app
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.PictureInPictureParams
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -422,8 +423,21 @@ class MainActivity : Activity() {
         ) { result ->
             if (isFinishing || isDestroyed) return@evaluateJavascript
             if (result == "true") return@evaluateJavascript
-            if (webView.canGoBack()) webView.goBack() else finish()
+            if (webView.canGoBack()) webView.goBack() else showExitConfirmation()
         }
+    }
+
+    private fun showExitConfirmation() {
+        AlertDialog.Builder(this)
+            .setTitle("Leaving NetLaban?")
+            .setMessage("Your movie will keep playing if you stay in the app.")
+            .setPositiveButton("STAY") { dialog, _ -> dialog.dismiss() }
+            .setNegativeButton("EXIT APP") { dialog, _ ->
+                dialog.dismiss()
+                finish()
+            }
+            .setCancelable(true)
+            .show()
     }
 
     @Deprecated("Deprecated in Android API")
