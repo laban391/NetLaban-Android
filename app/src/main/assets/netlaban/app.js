@@ -1392,7 +1392,9 @@
 
   watchNowBtn.addEventListener('click', () => {
     if (!currentMovie) return;
-    setPlayerFullscreen(true);
+    // Start in the app's normal portrait layout. Landscape is reserved for
+    // the explicit Full screen action, which calls setPlayerFullscreen(true).
+    setPlayerFullscreen(false);
     clearPlayerSource();
 
     if (
