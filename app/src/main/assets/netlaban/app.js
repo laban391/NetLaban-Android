@@ -177,7 +177,7 @@
   navBtns.forEach(button => {
     button.onclick = () => {
       if (views.player.classList.contains('active') && currentMovie) {
-        minimizePlayer();
+        minimizePlayer(button.dataset.route);
       } else {
         showView(button.dataset.route);
       }
@@ -717,9 +717,10 @@
   const closeMiniPlayer = document.getElementById('closeMiniPlayer');
   let playerIsMinimized = false;
 
-  function minimizePlayer() {
+  function minimizePlayer(destination = 'home') {
     if (!currentMovie || !views.player.classList.contains('active')) return false;
     setPlayerFullscreen(false);
+    document.body.classList.add('player-minimized');
     playerWrap.classList.add('mini-player-floating');
     miniTitle.textContent = currentMovie.title || 'Now playing';
     const artwork = currentMovie.backdrop || currentMovie.poster || currentMovie.poster_path || '';
@@ -732,13 +733,14 @@
     continueSection.classList.remove('hidden');
     miniOverlay.classList.remove('hidden');
     playerIsMinimized = true;
-    showView('home');
+    showView(destination);
     return true;
   }
 
   function restorePlayer() {
     if (!playerIsMinimized) return;
     playerWrap.classList.remove('mini-player-floating');
+    document.body.classList.remove('player-minimized');
     miniOverlay.classList.add('hidden');
     playerIsMinimized = false;
     showView('player');
@@ -976,6 +978,7 @@
     if (playerIsMinimized) {
       // Opening a different title intentionally replaces the current stream.
       playerWrap.classList.remove('mini-player-floating');
+      document.body.classList.remove('player-minimized');
       miniOverlay.classList.add('hidden');
       playerIsMinimized = false;
       clearPlayerSource();
