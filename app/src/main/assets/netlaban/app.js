@@ -983,11 +983,13 @@
 
   async function openMovie(movie) {
     if (playerIsMinimized) {
-      // Keep the current floating session only until a different title is selected.
-      clearPlayerSource();
+      // Restore the player node before opening another title so the next
+      // playback session is attached to its original player container.
+      playerWrapPlaceholder.parentNode?.insertBefore(playerWrap, playerWrapPlaceholder);
+      playerWrapPlaceholder.remove();
       miniOverlay.classList.add('hidden');
       playerIsMinimized = false;
-      playerWrapPlaceholder.remove();
+      clearPlayerSource();
     }
     currentMovie = movie;
     selectedSeasonNumber = 1;
