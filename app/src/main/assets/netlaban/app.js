@@ -971,12 +971,12 @@
     if (!wasDrag) restorePlayer();
   }
 
-  [miniDragHandle, miniControls].forEach(surface => {
-    surface.addEventListener('pointerdown', beginMiniPointerDrag);
-    surface.addEventListener('pointermove', moveMiniPointerDrag);
-    surface.addEventListener('pointerup', endMiniPointerDrag);
-    surface.addEventListener('pointercancel', endMiniPointerDrag);
-  });
+  // Make the entire floating card a drag surface, not just a narrow handle.
+  // Pointer capture keeps movement responsive even when the finger leaves the card.
+  miniOverlay.addEventListener('pointerdown', beginMiniPointerDrag);
+  miniOverlay.addEventListener('pointermove', moveMiniPointerDrag);
+  miniOverlay.addEventListener('pointerup', endMiniPointerDrag);
+  miniOverlay.addEventListener('pointercancel', endMiniPointerDrag);
 
   expandMiniPlayer?.addEventListener('click', event => {
     event.stopPropagation();
