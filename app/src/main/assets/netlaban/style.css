@@ -1450,3 +1450,60 @@ body.player-minimized .player-wrap.mini-player-floating video{
   aspect-ratio:auto!important;border:0!important;
   border-radius:9px!important;
 }
+
+
+/* === Mini-player full-surface dragging + Android iframe video compositing === */
+.mini-player-overlay{
+  pointer-events:auto!important;
+  touch-action:none!important;
+  user-select:none!important;
+  -webkit-user-select:none!important;
+}
+.mini-player-overlay .mini-player-mount{
+  pointer-events:auto!important;
+  touch-action:none!important;
+  background:transparent!important;
+}
+.mini-player-overlay .mini-player-drag-handle{
+  width:100%!important;
+  height:100%!important;
+  inset:0!important;
+  z-index:11!important;
+  pointer-events:auto!important;
+  background:transparent!important;
+  touch-action:none!important;
+}
+.mini-player-overlay .mini-player-controls{
+  position:relative!important;
+  z-index:12!important;
+  pointer-events:auto!important;
+  touch-action:none!important;
+}
+.mini-player-overlay .mini-player-controls button{
+  position:relative!important;
+  z-index:13!important;
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+}
+body.player-minimized #view-player,
+body.player-minimized #view-player .player-wrap.mini-player-floating{
+  overflow:visible!important;
+  clip-path:none!important;
+  -webkit-clip-path:none!important;
+}
+body.player-minimized .player-wrap.mini-player-floating .nexstream-frame,
+body.player-minimized .player-wrap.mini-player-floating iframe{
+  display:block!important;
+  position:relative!important;
+  z-index:9001!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
+  opacity:1!important;
+  visibility:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background:#000!important;
+}
