@@ -601,20 +601,8 @@
   const reviewStatus = document.getElementById('reviewStatus');
   const reviewList = document.getElementById('reviewList');
 
-  // Apply the iframe-shield allowlist before creating the third-party player.
-  // In a normal browser the native bridge is absent, so protection remains enabled.
-  function areNativeShieldsEnabled() {
-    try {
-      if (window.NetLabanNative &&
-          typeof window.NetLabanNative.areShieldsEnabled === 'function') {
-        return window.NetLabanNative.areShieldsEnabled();
-      }
-    } catch (_) {}
-    return true;
-  }
-
-  if (areNativeShieldsEnabled() &&
-      window.IframeShield &&
+  // Always-on iframe protection. Only the player and TMDB hosts are trusted.
+  if (window.IframeShield &&
       typeof window.IframeShield.allowDomain === 'function') {
     window.IframeShield.allowDomain('api.codespecters.com');
     window.IframeShield.allowDomain('image.tmdb.org');
