@@ -921,6 +921,7 @@
     continueSection.classList.toggle('hidden',continueItems.length===0);
     miniOverlay.classList.remove('hidden');
     playerIsMinimized = true;
+    document.body.classList.add('player-minimized');
     showView(destination);
     if (miniPosition) applyMiniPosition(miniPosition.left, miniPosition.top);
     else requestAnimationFrame(() => { positionMiniPlayerDefault(); syncMiniPlayerSurface(); });
@@ -933,6 +934,7 @@
     resetMiniPlayerSurface();
     miniOverlay.classList.add('hidden');
     playerIsMinimized = false;
+    document.body.classList.remove('player-minimized');
     showView('player');
   }
 
@@ -989,6 +991,7 @@
     resetMiniPlayerSurface();
     miniOverlay.classList.add('hidden');
     playerIsMinimized = false;
+    document.body.classList.remove('player-minimized');
     miniPosition = null;
     clearPlayerSource();
     showView('home');
@@ -1242,6 +1245,7 @@
       resetMiniPlayerSurface();
       miniOverlay.classList.add('hidden');
       playerIsMinimized = false;
+      document.body.classList.remove('player-minimized');
       clearPlayerSource();
     }
     currentMovie = movie;
