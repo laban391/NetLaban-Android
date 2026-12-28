@@ -249,6 +249,64 @@
     }
   }
 
+  let heroPool = [];
+  let heroShownIds = new Set();
+  let heroTimer = null;
+  let heroIndex = 0;
+  let heroTouchStartX = null;
+
+  function pickNextUnshownHero() {
+    if (!heroPool.length) return null;
+    let remaining = heroPool.filter(item => !heroShownIds.has(`${item.mediaType}:${item.id}`));
+    if (!remaining.length) {
+      heroShownIds.clear();
+      remaining = heroPool.slice();
+    }
+    const next = remaining[Math.floor(Math.random() * remaining.length)];
+    heroShownIds.add(`${next.mediaType}:${next.id}`);
+    return next;
+  }
+
+  function showHeroTitle(movie, index = 0) {
+    if (!movie) return;
+    const hero = document.getElementById('featuredHero');
+    const heroTitle = document.getElementById('featuredTitle');
+    const heroMeta = document.getElementById('featuredMeta');
+    const heroDesc = document.getElementById('featuredDesc');
+    const heroPlay = document.getElementById('featuredPlayBtn');
+    const dots = [...hero.querySelectorAll('.featured-dots i')];
+    heroIndex = index;
+    hero.classList.add('hero-changing');
+    window.setTimeout(() => {
+      heroTitle.textContent = movie.title || 'Discover your next favourite';
+      heroMeta.textContent = `${movie.mediaType === 'tv' ? 'SERIES' : 'MOVIE'} · ${movie.year || 'NOW SHOWING'} · ★ ${movie.rating || 'NR'}`;
+      heroDesc.textContent = movie.desc || 'A story worth discovering.';
+      const backdrop = movie.backdrop || movie.poster;
+      if (backdrop) {
+        hero.style.backgroundImage = `linear-gradient(90deg,rgba(5,7,12,.98) 0%,rgba(5,7,12,.72) 48%,rgba(5,7,12,.12) 100%),url("${backdrop}")`;
+        hero.classList.add('has-image');
+      }
+      heroPlay.textContent = '▶ View title';
+      heroPlay.onclick = () => openMovie(movie);
+      dots.forEach((dot, i) => {
+        dot.classList.toggle('active', i === index % Math.max(1, dots.length));
+      });
+      hero.classList.remove('hero-changing');
+    }, 150);
+  }
+
+  function startHeroSlideshow() {
+    if (heroTimer) clearInterval(heroTimer);
+    if (heroPool.length < 2) return;
+    heroShownIds.clear();
+    const first = pickNextUnshownHero();
+    showHeroTitle(first, 0);
+    heroTimer = setInterval(() => {
+      const next = pickNextUnshownHero();
+      showHeroTitle(next, heroIndex + 1);
+    }, 4600);
+  }
+
   async function loadHome() {
     [
       'row-trending',
@@ -260,26 +318,28 @@
     ].forEach(id => renderSkeletons(id));
 
     const rows = await API.getHomeRows();
-
     renderRow('row-trending', rows.trending);
-    const featured = rows.trending?.[0];
-    if (featured) {
-      const hero = document.getElementById('featuredHero');
-      const heroTitle = document.getElementById('featuredTitle');
-      const heroMeta = document.getElementById('featuredMeta');
-      const heroDesc = document.getElementById('featuredDesc');
-      const heroPlay = document.getElementById('featuredPlayBtn');
-      heroTitle.textContent = featured.title || 'Discover your next favourite';
-      heroMeta.textContent = featured.mediaType === 'tv' ? 'TRENDING SERIES' : 'TRENDING MOVIE';
-      heroDesc.textContent = featured.desc || 'A story worth pressing play for.';
-      const backdrop = featured.backdrop || featured.poster;
-      if (backdrop) {
-        hero.style.backgroundImage = `url("${backdrop}")`;
-        hero.classList.add('has-image');
-      }
-      heroPlay.textContent = '▶ View title';
-      heroPlay.onclick = () => openMovie(featured);
-    }
+    const seen = new Set();
+    heroPool = [ ...(rows.trending || []), ...(rows.topRated || []), ...(rows.upcoming || []), ...(rows.tv || []), ...(rows.documentaries || []) ]
+      .filter(movie => {
+        const key = `${movie.mediaType}:${movie.id}`;
+        if (!movie.backdrop || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    startHeroSlideshow();
+    const hero = document.getElementById('featuredHero');
+    let touchStart = null;
+    hero.addEventListener('touchstart', event => { touchStart = event.changedTouches[0]?.clientX ?? null; }, {passive:true});
+    hero.addEventListener('touchend', event => {
+      if (touchStart === null) return;
+      const delta = event.changedTouches[0].clientX - touchStart;
+      touchStart = null;
+      if (Math.abs(delta) < 45 || heroPool.length < 2) return;
+      const next = pickNextUnshownHero();
+      showHeroTitle(next, heroIndex + 1);
+      if (heroTimer) { clearInterval(heroTimer); heroTimer = setInterval(() => showHeroTitle(pickNextUnshownHero(), heroIndex + 1), 4600); }
+    }, {passive:true});
     renderRow('row-toprated', rows.topRated);
     renderRow('row-upcoming', rows.upcoming);
     renderRow('row-african', rows.african);
@@ -310,7 +370,7 @@
     }
 
     searchEmpty.classList.add('hidden');
-    searchTimer = setTimeout(runSearch, 500);
+    searchTimer = setTimeout(runSearch, 450);
   });
 
   let searchPage = 1;
