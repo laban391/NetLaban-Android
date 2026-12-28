@@ -799,7 +799,6 @@
   const miniSubtitle = document.getElementById('miniPlayerSubtitle');
   const CONTINUE_KEY = 'fs_continue_list';
   let continueItems = [];
-  let continueSeeded = false;
 
   function saveContinueItems(){ localStorage.setItem(CONTINUE_KEY,JSON.stringify(continueItems.slice(0,15))); }
   function makeContinueCard(item, modal=false){
@@ -826,8 +825,10 @@
   function addContinueItem(movie,progress=0){
     if(!movie)return;
     const key=x=>String(x.id)+':'+(x.mediaType||'movie');
+    const existing=continueItems.find(x=>key(x)===key(movie));
+    const savedProgress=existing?Number(existing.progress)||0:Number(progress)||0;
     continueItems=continueItems.filter(x=>key(x)!==key(movie));
-    continueItems.unshift({...movie,progress:Number(progress)||0,updatedAt:Date.now()});
+    continueItems.unshift({...movie,progress:savedProgress,updatedAt:Date.now()});
     continueItems=continueItems.slice(0,15);saveContinueItems();renderContinueWatching();
   }
   try{
