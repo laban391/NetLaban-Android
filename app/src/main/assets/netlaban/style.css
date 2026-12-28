@@ -902,3 +902,34 @@ body{
 .mini-player-controls span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.78rem;font-weight:750}
 .mini-player-controls button{width:32px;height:30px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(255,255,255,.07);color:#fff;font-size:1rem}
 @media(max-width:380px){.featured-hero{min-height:315px}.poster-card{flex-basis:116px}.home-kicker{font-size:.52rem}}
+
+
+/* Final NetLaban cinema layout: compact continue-watching dock */
+.bottom-nav .nav-btn{flex:1}
+.bottom-nav{justify-content:space-around}
+.continue-section{margin:8px 14px 22px}
+.continue-section.hidden{display:none}
+.continue-heading{display:flex;align-items:center;justify-content:space-between;margin:0 4px 11px}
+.continue-heading h2{font-size:1.08rem;font-weight:800;letter-spacing:-.03em}
+.continue-heading h2:before{content:"";display:inline-block;width:4px;height:19px;margin-right:10px;vertical-align:-4px;border-radius:5px;background:#ff8a00;box-shadow:0 0 13px rgba(255,138,0,.45)}
+.continue-heading>span{font-size:.58rem;font-weight:900;letter-spacing:1.2px;color:#ffad42}
+.continue-card{width:100%;display:flex;align-items:center;gap:12px;padding:8px;border:1px solid rgba(255,151,42,.8);border-radius:17px;background:linear-gradient(110deg,rgba(255,138,0,.12),rgba(255,255,255,.035));color:#fff;text-align:left;box-shadow:0 8px 26px rgba(0,0,0,.28),0 0 16px rgba(255,130,0,.10)}
+.continue-card img{width:88px;height:58px;flex:0 0 88px;object-fit:cover;border-radius:10px;background:#171a24}
+.continue-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.continue-copy strong,.mini-player-copy strong{font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.continue-copy small,.mini-player-copy small{font-size:.67rem;color:#ffad42}
+.continue-progress{height:4px;width:100%;max-width:145px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:3px}
+.continue-progress i{display:block;width:38%;height:100%;background:#ff8a00;border-radius:8px}
+.continue-play{width:37px;height:37px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(0,0,0,.25);font-size:.9rem}
+.mini-player-overlay{position:fixed;z-index:500;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:8px;border-radius:18px;background:rgba(15,17,25,.97);border:1px solid rgba(255,145,34,.85);box-shadow:0 12px 36px rgba(0,0,0,.58),0 0 22px rgba(255,130,0,.15);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.mini-player-overlay.hidden{display:none}
+.mini-player-mount{position:absolute!important;width:2px!important;height:2px!important;overflow:hidden!important;opacity:.01!important;pointer-events:none!important;left:-10000px!important;top:0!important}
+.mini-player-mount .player-wrap{width:2px!important;height:2px!important;min-height:0!important;aspect-ratio:1!important;border:0!important;overflow:hidden!important}
+.mini-player-mount iframe,.mini-player-mount video{width:2px!important;height:2px!important;min-height:0!important}
+.mini-player-thumb{width:94px;height:58px;flex:0 0 94px;object-fit:cover;border-radius:10px;background:#171a24}
+.mini-player-controls{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:0}
+.mini-player-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mini-player-controls button{width:34px;height:34px;flex:0 0 34px;border:1px solid rgba(255,255,255,.17);border-radius:50%;background:rgba(255,255,255,.07);color:#fff;font-size:1rem}
+#expandMiniPlayer{background:linear-gradient(120deg,#ffad1f,#f45d12);border:0}
+#closeMiniPlayer{font-size:1.25rem}
+@media(max-width:380px){.continue-card img{width:76px;flex-basis:76px}.mini-player-thumb{width:78px;flex-basis:78px}}
