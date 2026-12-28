@@ -989,3 +989,19 @@ body{
   .player-wrap.mini-player-floating { width:48vw !important; right:9px !important; }
   .mini-player-overlay { width:48vw !important; right:9px !important; }
 }
+
+
+/* The player view stays mounted while minimized; only its non-player content hides. */
+body.player-minimized #view-player {
+  display:block !important;
+  position:static !important;
+  min-height:0 !important;
+  height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:visible !important;
+  pointer-events:none !important;
+}
+body.player-minimized #view-player > :not(.player-wrap) { display:none !important; }
+body.player-minimized .player-wrap.mini-player-floating { pointer-events:auto !important; }
+body.player-minimized .mini-player-overlay { pointer-events:auto !important; }
