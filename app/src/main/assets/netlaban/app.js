@@ -995,10 +995,10 @@
 
         if (details.trailerKey) {
           trailerFrame.src =
-            `https://www.youtube-nocookie.com/embed/${encodeURIComponent(details.trailerKey)}?autoplay=1&mute=1&playsinline=1&rel=0`;
+            `https://www.youtube-nocookie.com/embed/${encodeURIComponent(details.trailerKey)}?autoplay=1&mute=0&controls=0&playsinline=1&rel=0&iv_load_policy=3&fs=0&disablekb=1`;
           trailerFrame.classList.remove('hidden');
           playerStatus.textContent =
-            'Playing official trailer preview. Sound is muted initially; use the player controls to enable audio.';
+            'Playing official trailer preview with audio enabled.';
         } else {
           playerStatus.textContent =
             'No official trailer preview is available for this title. Select Watch Now to check full playback availability.';
