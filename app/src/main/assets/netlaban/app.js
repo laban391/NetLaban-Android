@@ -707,6 +707,11 @@
   const miniOverlay = document.getElementById('miniPlayerOverlay');
   const miniMount = document.getElementById('miniPlayerMount');
   const miniTitle = document.getElementById('miniPlayerTitle');
+  const miniThumb = document.getElementById('miniPlayerThumb');
+  const continueSection = document.getElementById('continueWatchingSection');
+  const continueCard = document.getElementById('continueWatchingCard');
+  const continueTitle = document.getElementById('continueWatchingTitle');
+  const continueThumb = document.getElementById('continueWatchingThumb');
   const expandMiniPlayer = document.getElementById('expandMiniPlayer');
   const closeMiniPlayer = document.getElementById('closeMiniPlayer');
   const playerWrapPlaceholder = document.createComment('NetLaban player position');
@@ -720,6 +725,14 @@
       miniMount.appendChild(playerWrap);
     }
     miniTitle.textContent = currentMovie.title || 'Now playing';
+    const artwork = currentMovie.backdrop || currentMovie.poster || currentMovie.poster_path || '';
+    if (artwork) {
+      const imageUrl = artwork.startsWith('http') ? artwork : `https://image.tmdb.org/t/p/w500${artwork}`;
+      miniThumb.src = imageUrl;
+      continueThumb.src = imageUrl;
+    }
+    continueTitle.textContent = currentMovie.title || 'Your movie';
+    continueSection.classList.remove('hidden');
     miniOverlay.classList.remove('hidden');
     playerIsMinimized = true;
     showView('home');
@@ -736,6 +749,7 @@
   }
 
   expandMiniPlayer?.addEventListener('click', restorePlayer);
+  continueCard?.addEventListener('click', restorePlayer);
   miniMount?.addEventListener('click', event => {
     if (event.target === miniMount) restorePlayer();
   });
@@ -747,6 +761,7 @@
       playerIsMinimized = false;
     }
     clearPlayerSource();
+    continueSection?.classList.add('hidden');
     showView('home');
   });
 
@@ -967,7 +982,13 @@
   reviewForm.addEventListener('submit', event => submitReview(event, reviewText.value));
 
   async function openMovie(movie) {
-    if (playerIsMinimized) restorePlayer();
+    if (playerIsMinimized) {
+      // Keep the current floating session only until a different title is selected.
+      clearPlayerSource();
+      miniOverlay.classList.add('hidden');
+      playerIsMinimized = false;
+      playerWrapPlaceholder.remove();
+    }
     currentMovie = movie;
     selectedSeasonNumber = 1;
     selectedEpisodeNumber = 1;
