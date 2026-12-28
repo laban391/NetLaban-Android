@@ -55,7 +55,6 @@
 
 <nav class="bottom-nav">
   <button class="nav-btn active" data-route="home"><span class="icon">🏠</span><span>Home</span></button>
-  <button class="nav-btn" data-route="search"><span class="icon">🔍</span><span>Search</span></button>
   <button class="nav-btn" data-route="downloads"><span class="icon">⇩</span><span>Downloads</span></button>
   <button class="nav-btn" data-route="favorites"><span class="icon">❤️</span><span>Favorites</span></button>
   <button class="nav-btn" data-route="profile"><span class="icon">👤</span><span>Profile</span></button>
@@ -67,6 +66,14 @@
     <div class="featured-shade"></div>
     <div class="featured-copy"><p class="featured-eyebrow">NETLABAN PICKS</p><h2 id="featuredTitle">Discover your next favourite</h2><p id="featuredMeta">Movies · Series · Stories</p><p id="featuredDesc">Explore a world of movies and series, all in one place.</p><button id="featuredPlayBtn" class="featured-play" type="button">▶ Explore now</button></div>
     <div class="featured-dots"><i></i><i></i><i></i><i></i></div>
+  </section>
+  <section class="continue-section hidden" id="continueWatchingSection">
+    <div class="continue-heading"><h2>Continue Watching</h2><span>NOW PLAYING</span></div>
+    <button class="continue-card" id="continueWatchingCard" type="button">
+      <img id="continueWatchingThumb" alt="" src="https://placehold.co/240x135/171a24/ffffff?text=Now+Playing">
+      <span class="continue-copy"><strong id="continueWatchingTitle">Your movie</strong><small>Continue watching</small><span class="continue-progress"><i></i></span></span>
+      <span class="continue-play" aria-hidden="true">▶</span>
+    </button>
   </section>
   <div class="row-section">
     <h2 class="row-title">🔥 Trending Now</h2>
@@ -230,9 +237,14 @@
   </div>
 </section>
 
-<aside id="miniPlayerOverlay" class="mini-player-overlay hidden" aria-label="Mini player">
+<aside id="miniPlayerOverlay" class="mini-player-overlay hidden" aria-label="Continue watching player">
   <div id="miniPlayerMount" class="mini-player-mount"></div>
-  <div class="mini-player-controls"><span id="miniPlayerTitle">Now playing</span><button id="expandMiniPlayer" type="button" aria-label="Expand player">⤢</button><button id="closeMiniPlayer" type="button" aria-label="Close player">×</button></div>
+  <img id="miniPlayerThumb" class="mini-player-thumb" alt="">
+  <div class="mini-player-controls">
+    <span class="mini-player-copy"><strong id="miniPlayerTitle">Now playing</strong><small>Continue watching</small></span>
+    <button id="expandMiniPlayer" type="button" aria-label="Continue movie">▶</button>
+    <button id="closeMiniPlayer" type="button" aria-label="Stop playback">×</button>
+  </div>
 </aside>
 <div id="toast" class="toast hidden"></div>
 
