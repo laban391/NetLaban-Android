@@ -847,6 +847,15 @@
   continueModalClose?.addEventListener('click',()=>continueModal.classList.add('hidden'));
   continueModal?.addEventListener('click',event=>{if(event.target===continueModal)continueModal.classList.add('hidden');});
   document.addEventListener('keydown',event=>{if(event.key==='Escape')continueModal?.classList.add('hidden');});
+  // Home category chips scroll to real catalogue sections (no placeholder content).
+  document.querySelectorAll('.home-category-chip[data-home-target]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.home-category-chip').forEach(item => item.classList.toggle('active', item === chip));
+      const target = document.getElementById(chip.dataset.homeTarget);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
   const expandMiniPlayer = document.getElementById('expandMiniPlayer');
   const closeMiniPlayer = document.getElementById('closeMiniPlayer');
   const miniControls = miniOverlay.querySelector('.mini-player-controls');
@@ -868,10 +877,12 @@
 
   function applyMiniPosition(left, top) {
     miniPosition = clampMiniPosition(left, top);
-    miniOverlay.style.left = miniPosition.left + 'px';
-    miniOverlay.style.top = miniPosition.top + 'px';
-    miniOverlay.style.right = 'auto';
-    miniOverlay.style.bottom = 'auto';
+    // Use inline !important so the fixed default CSS anchor cannot
+    // override drag coordinates on mobile browsers.
+    miniOverlay.style.setProperty('left', miniPosition.left + 'px', 'important');
+    miniOverlay.style.setProperty('top', miniPosition.top + 'px', 'important');
+    miniOverlay.style.setProperty('right', 'auto', 'important');
+    miniOverlay.style.setProperty('bottom', 'auto', 'important');
   }
 
   function positionMiniPlayerDefault() {
