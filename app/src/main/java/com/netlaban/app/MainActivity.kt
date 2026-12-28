@@ -127,8 +127,12 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun enterPictureInPicture() {
             runOnUiThread {
+                // This method is called directly from the in-app movie Back
+                // button. Do not gate an explicit user request on pipEligible:
+                // the preceding setPipEligible() bridge call is asynchronous
+                // and may not have reached the UI thread yet.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                    pipEligible && !isInPictureInPictureMode
+                    !isInPictureInPictureMode
                 ) {
                     updatePipParams()
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
