@@ -57,9 +57,16 @@ const API = (() => {
       request(`/${type}/${encodeURIComponent(movie.id)}`),
       request(`/${type}/${encodeURIComponent(movie.id)}/videos`).catch(() => ({results:[]}))
     ]);
-    // Use Vimeo-hosted trailers only. YouTube embeds are deliberately excluded
-    // because their branding and promotional overlays cannot be removed.
+    // Prefer official YouTube trailers; fall back to any YouTube trailer.
+    // Vimeo is only a fallback when TMDB has no YouTube trailer.
     const trailer = (videoData.results || []).find(video =>
+      video.site === 'YouTube' &&
+      video.type === 'Trailer' &&
+      video.official &&
+      video.key
+    ) || (videoData.results || []).find(video =>
+      video.site === 'YouTube' && video.type === 'Trailer' && video.key
+    ) || (videoData.results || []).find(video =>
       video.site === 'Vimeo' &&
       video.type === 'Trailer' &&
       video.official &&
@@ -70,7 +77,7 @@ const API = (() => {
     return {
       ...movie,
       trailerKey: trailer?.key || null,
-      trailerProvider: trailer ? 'vimeo' : null,
+      trailerProvider: trailer ? (trailer.site === 'YouTube' ? 'youtube' : 'vimeo') : null,
       title: data.title || data.name || movie.title,
       year: (data.release_date || data.first_air_date || movie.year || '').slice(0,4),
       desc: data.overview || movie.desc,
