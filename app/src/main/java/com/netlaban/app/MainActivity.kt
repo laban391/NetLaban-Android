@@ -19,10 +19,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.CompoundButton
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.Switch
 import android.widget.TextView
 import androidx.webkit.WebViewAssetLoader
 import java.io.ByteArrayInputStream
@@ -32,7 +30,6 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var rootLayout: LinearLayout
     private lateinit var topBar: LinearLayout
-    @Volatile private var shieldsEnabled = true
     @Volatile private var pipEligible = false
     private var customFullscreenView: View? = null
     private var customFullscreenCallback: WebChromeClient.CustomViewCallback? = null
@@ -40,21 +37,48 @@ class MainActivity : Activity() {
     private var customPreviousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     private var playerFullscreenActive = false
 
-    private val blockedHosts = listOf(
+    // Curated ad, pop-under, push-notification and tracking endpoints.
+    // Keep player/CDN hosts out of this list to avoid breaking playback.
+    private val blockedHosts = setOf(
         "doubleclick.net",
         "googlesyndication.com",
         "googleadservices.com",
         "adservice.google.com",
         "adnxs.com",
         "adsrvr.org",
-        "taboola.com",
+        "adform.net",
+        "advertising.com",
+        "ad-maven.com",
+        "adsterra.com",
+        "adnow.com",
+        "adf.ly",
+        "adfoc.us",
+        "bidgear.com",
+        "bidswitch.net",
+        "casalemedia.com",
+        "clickadu.com",
+        "clicksvenue.com",
+        "criteo.com",
+        "exoclick.com",
+        "evadav.com",
+        "hilltopads.net",
+        "juicyads.com",
+        "mgid.com",
+        "monetag.com",
+        "onclickads.net",
+        "onclickalgo.com",
         "outbrain.com",
         "popads.net",
         "popcash.net",
-        "exoclick.com",
-        "adsterra.com",
+        "popunder.net",
         "propellerads.com",
-        "trafficjunky.net"
+        "pushground.com",
+        "richpush.co",
+        "revcontent.com",
+        "taboola.com",
+        "trafficjunky.net",
+        "trafficstars.com",
+        "yllix.com"
     )
 
     private val appHost = "appassets.androidplatform.net"
@@ -84,8 +108,6 @@ class MainActivity : Activity() {
             runOnUiThread { setNativePlayerFullscreen(active) }
         }
 
-        @JavascriptInterface
-        fun areShieldsEnabled(): Boolean = shieldsEnabled
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -114,22 +136,13 @@ class MainActivity : Activity() {
             letterSpacing = 0.12f
         }
 
-        val shieldSwitch = Switch(this).apply {
-            text = "Shields"
-            textSize = 13f
-            setTextColor(Color.WHITE)
-            isChecked = shieldsEnabled
-            setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
-                shieldsEnabled = checked
-                webView.reload()
-            }
-        }
-
         topBar.addView(
             brand,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         )
-        topBar.addView(shieldSwitch)
         rootLayout.addView(
             topBar,
             LinearLayout.LayoutParams(
@@ -215,8 +228,14 @@ class MainActivity : Activity() {
                 request: WebResourceRequest?
             ): Boolean {
                 val target = request?.url ?: return false
+                val host = target.host?.lowercase() ?: return request.isForMainFrame
+
+                // Reject known ad-network navigations even when they originate inside
+                // the cross-origin player iframe (common pop-under/redirect path).
+                if (isBlockedHost(host)) return true
+
                 if (!request.isForMainFrame) return false
-                val host = target.host?.lowercase() ?: return true
+
                 val isAppHost = host == appHost || host == liveHost
                 val isCodeSpectersHost =
                     host == "codespecters.com" || host.endsWith(".codespecters.com")
@@ -255,7 +274,7 @@ class MainActivity : Activity() {
             ): WebResourceResponse? {
                 val url = request?.url ?: return null
                 val host = url.host ?: ""
-                if (shieldsEnabled && isBlockedHost(host)) {
+                if (isBlockedHost(host)) {
                     return WebResourceResponse(
                         "text/plain", "utf-8", 204, "Blocked",
                         emptyMap(), ByteArrayInputStream(ByteArray(0))
