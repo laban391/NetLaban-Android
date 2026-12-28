@@ -288,6 +288,11 @@
 
   // Search
   const searchInput = document.getElementById('searchInput');
+  const homeSearchOpen = document.getElementById('homeSearchOpen');
+  homeSearchOpen?.addEventListener('click', () => {
+    showView('search');
+    requestAnimationFrame(() => searchInput?.focus());
+  });
   const searchResults = document.getElementById('searchResults');
   const searchEmpty = document.getElementById('searchEmpty');
   let searchTimer;
@@ -751,7 +756,8 @@
       showView('player');
       return true;
     }
-    if (playerIsMinimized) return false;
+    // Keep the app open while a movie is already floating in the in-app mini-player.
+    if (playerIsMinimized) return true;
     if (currentMovie && views.player.classList.contains('active')) {
       returnedFromExternalPage = true;
       handleAppReturn();
