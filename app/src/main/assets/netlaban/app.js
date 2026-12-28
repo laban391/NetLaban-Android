@@ -703,59 +703,140 @@
     }
   }
 
-  // In-app floating player: keep the player in its original DOM position.
-  // CSS changes its position and size; the iframe is never re-parented.
+  // Floating player: move the existing wrapper node (never create a second player).
   const miniOverlay = document.getElementById('miniPlayerOverlay');
   const miniMount = document.getElementById('miniPlayerMount');
   const miniTitle = document.getElementById('miniPlayerTitle');
-  const miniThumb = document.getElementById('miniPlayerThumb');
   const continueSection = document.getElementById('continueWatchingSection');
   const continueCard = document.getElementById('continueWatchingCard');
   const continueTitle = document.getElementById('continueWatchingTitle');
   const continueThumb = document.getElementById('continueWatchingThumb');
   const expandMiniPlayer = document.getElementById('expandMiniPlayer');
   const closeMiniPlayer = document.getElementById('closeMiniPlayer');
+  const miniControls = miniOverlay.querySelector('.mini-player-controls');
+  const playerWrapPlaceholder = document.createComment('NetLaban player original position');
   let playerIsMinimized = false;
+  let miniDrag = null;
+  let miniPosition = null;
+
+  function clampMiniPosition(left, top) {
+    const rect = miniOverlay.getBoundingClientRect();
+    const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+    const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+    return {
+      left: Math.max(8, Math.min(Number(left) || 8, maxLeft)),
+      top: Math.max(8, Math.min(Number(top) || 8, maxTop))
+    };
+  }
+
+  function applyMiniPosition(left, top) {
+    miniPosition = clampMiniPosition(left, top);
+    miniOverlay.style.left = miniPosition.left + 'px';
+    miniOverlay.style.top = miniPosition.top + 'px';
+    miniOverlay.style.right = 'auto';
+    miniOverlay.style.bottom = 'auto';
+  }
+
+  function positionMiniPlayerDefault() {
+    const rect = miniOverlay.getBoundingClientRect();
+    const left = Math.max(8, window.innerWidth - rect.width - 12);
+    const top = Math.max(8, window.innerHeight - rect.height - 92);
+    applyMiniPosition(left, top);
+  }
 
   function minimizePlayer(destination = 'home') {
     if (!currentMovie || !views.player.classList.contains('active')) return false;
     setPlayerFullscreen(false);
-    document.body.classList.add('player-minimized');
+    if (!playerWrapPlaceholder.parentNode) playerWrap.parentNode.insertBefore(playerWrapPlaceholder, playerWrap);
+    miniMount.appendChild(playerWrap);
     playerWrap.classList.add('mini-player-floating');
     miniTitle.textContent = currentMovie.title || 'Now playing';
+    continueTitle.textContent = currentMovie.title || 'Your movie';
     const artwork = currentMovie.backdrop || currentMovie.poster || currentMovie.poster_path || '';
     if (artwork) {
       const imageUrl = artwork.startsWith('http') ? artwork : `https://image.tmdb.org/t/p/w500${artwork}`;
-      miniThumb.src = imageUrl;
       continueThumb.src = imageUrl;
     }
-    continueTitle.textContent = currentMovie.title || 'Your movie';
     continueSection.classList.remove('hidden');
     miniOverlay.classList.remove('hidden');
     playerIsMinimized = true;
     showView(destination);
+    if (miniPosition) applyMiniPosition(miniPosition.left, miniPosition.top);
+    else requestAnimationFrame(positionMiniPlayerDefault);
     return true;
   }
 
   function restorePlayer() {
     if (!playerIsMinimized) return;
+    if (playerWrapPlaceholder.parentNode) {
+      playerWrapPlaceholder.parentNode.insertBefore(playerWrap, playerWrapPlaceholder);
+      playerWrapPlaceholder.remove();
+    }
     playerWrap.classList.remove('mini-player-floating');
-    document.body.classList.remove('player-minimized');
     miniOverlay.classList.add('hidden');
     playerIsMinimized = false;
     showView('player');
   }
 
+  // Drag from the video surface or the title/subtitle strip. A movement over
+  // 5px is a drag; a smaller pointer gesture is treated as a tap to expand.
+  function beginMiniPointerDrag(event) {
+    if (!playerIsMinimized || event.button > 0) return;
+    if (event.target.closest('button')) return;
+    const rect = miniOverlay.getBoundingClientRect();
+    miniDrag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originLeft: rect.left,
+      originTop: rect.top,
+      moved: false
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  }
+
+  function moveMiniPointerDrag(event) {
+    if (!miniDrag || event.pointerId !== miniDrag.pointerId) return;
+    const dx = event.clientX - miniDrag.startX;
+    const dy = event.clientY - miniDrag.startY;
+    if (!miniDrag.moved && Math.hypot(dx, dy) > 5) miniDrag.moved = true;
+    if (miniDrag.moved) applyMiniPosition(miniDrag.originLeft + dx, miniDrag.originTop + dy);
+  }
+
+  function endMiniPointerDrag(event) {
+    if (!miniDrag || event.pointerId !== miniDrag.pointerId) return;
+    const wasDrag = miniDrag.moved;
+    miniDrag = null;
+    if (!wasDrag) restorePlayer();
+  }
+
+  [miniMount, miniControls].forEach(surface => {
+    surface.addEventListener('pointerdown', beginMiniPointerDrag);
+    surface.addEventListener('pointermove', moveMiniPointerDrag);
+    surface.addEventListener('pointerup', endMiniPointerDrag);
+    surface.addEventListener('pointercancel', endMiniPointerDrag);
+  });
+
   expandMiniPlayer?.addEventListener('click', restorePlayer);
   continueCard?.addEventListener('click', restorePlayer);
-  miniMount?.addEventListener('click', restorePlayer);
-  closeMiniPlayer?.addEventListener('click', () => {
+  closeMiniPlayer?.addEventListener('click', event => {
+    event.stopPropagation();
+    if (playerWrapPlaceholder.parentNode) {
+      playerWrapPlaceholder.parentNode.insertBefore(playerWrap, playerWrapPlaceholder);
+      playerWrapPlaceholder.remove();
+    }
     playerWrap.classList.remove('mini-player-floating');
     miniOverlay.classList.add('hidden');
     playerIsMinimized = false;
+    miniPosition = null;
     clearPlayerSource();
     continueSection?.classList.add('hidden');
     showView('home');
+  });
+
+  window.addEventListener('resize', () => {
+    if (playerIsMinimized && miniPosition) applyMiniPosition(miniPosition.left, miniPosition.top);
   });
 
   window.netlabanHandleAndroidBack = () => {
@@ -977,8 +1058,11 @@
   async function openMovie(movie) {
     if (playerIsMinimized) {
       // Opening a different title intentionally replaces the current stream.
+      if (playerWrapPlaceholder.parentNode) {
+        playerWrapPlaceholder.parentNode.insertBefore(playerWrap, playerWrapPlaceholder);
+        playerWrapPlaceholder.remove();
+      }
       playerWrap.classList.remove('mini-player-floating');
-      document.body.classList.remove('player-minimized');
       miniOverlay.classList.add('hidden');
       playerIsMinimized = false;
       clearPlayerSource();
