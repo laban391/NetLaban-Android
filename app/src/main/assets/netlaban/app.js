@@ -609,6 +609,15 @@
     window.IframeShield.allowDomain('api.themoviedb.org');
   }
 
+  const trailerFrame = document.createElement('iframe');
+  trailerFrame.className = 'trailer-preview-frame hidden';
+  trailerFrame.title = 'Official movie trailer preview';
+  trailerFrame.allow = 'autoplay; encrypted-media; picture-in-picture';
+  trailerFrame.allowFullscreen = true;
+  trailerFrame.loading = 'lazy';
+  trailerFrame.referrerPolicy = 'strict-origin-when-cross-origin';
+  playerWrap.appendChild(trailerFrame);
+
   const nexStreamFrame = document.createElement('iframe');
   nexStreamFrame.className = 'nexstream-frame hidden';
   nexStreamFrame.title = 'Third-party movie player';
@@ -729,6 +738,8 @@
     videoPlayer.pause();
     nexStreamFrame.src = 'about:blank';
     nexStreamFrame.classList.add('hidden');
+    trailerFrame.src = 'about:blank';
+    trailerFrame.classList.add('hidden');
 
     if (muxHls) {
       muxHls.destroy();
@@ -904,6 +915,7 @@
 
     videoPlayer.classList.add('hidden');
     nexStreamFrame.classList.add('hidden');
+    trailerFrame.classList.add('hidden');
     videoPlayer.onerror = null;
 
     detailTitle.textContent = movie.title;
@@ -980,6 +992,17 @@
           [details.tagline, details.desc]
             .filter(Boolean)
             .join('\n\n') || 'No description available.';
+
+        if (details.trailerKey) {
+          trailerFrame.src =
+            `https://www.youtube-nocookie.com/embed/${encodeURIComponent(details.trailerKey)}?autoplay=1&mute=1&playsinline=1&rel=0`;
+          trailerFrame.classList.remove('hidden');
+          playerStatus.textContent =
+            'Playing official trailer preview. Sound is muted initially; use the player controls to enable audio.';
+        } else {
+          playerStatus.textContent =
+            'No official trailer preview is available for this title. Select Watch Now to check full playback availability.';
+        }
 
         loadSimilarTitles(currentMovie);
         loadReviews(currentMovie);
