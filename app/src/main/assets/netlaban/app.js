@@ -900,7 +900,7 @@
     playerWrap.classList.add('mini-player-floating');
     miniTitle.textContent = currentMovie.title || 'Now playing';
     expandMiniPlayer.textContent='▶';
-    miniSubtitle.textContent = currentMovie.mediaType==='tv' ? 'TV series · Playing' : 'Movie · Playing';
+    miniSubtitle.textContent = 'Continue Watching';
     continueSection.classList.toggle('hidden',continueItems.length===0);
     miniOverlay.classList.remove('hidden');
     playerIsMinimized = true;
