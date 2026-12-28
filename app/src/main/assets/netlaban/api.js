@@ -57,17 +57,20 @@ const API = (() => {
       request(`/${type}/${encodeURIComponent(movie.id)}`),
       request(`/${type}/${encodeURIComponent(movie.id)}/videos`).catch(() => ({results:[]}))
     ]);
+    // Use Vimeo-hosted trailers only. YouTube embeds are deliberately excluded
+    // because their branding and promotional overlays cannot be removed.
     const trailer = (videoData.results || []).find(video =>
-      video.site === 'YouTube' &&
+      video.site === 'Vimeo' &&
       video.type === 'Trailer' &&
       video.official &&
       video.key
     ) || (videoData.results || []).find(video =>
-      video.site === 'YouTube' && video.type === 'Trailer' && video.key
+      video.site === 'Vimeo' && video.type === 'Trailer' && video.key
     ) || null;
     return {
       ...movie,
       trailerKey: trailer?.key || null,
+      trailerProvider: trailer ? 'vimeo' : null,
       title: data.title || data.name || movie.title,
       year: (data.release_date || data.first_air_date || movie.year || '').slice(0,4),
       desc: data.overview || movie.desc,
