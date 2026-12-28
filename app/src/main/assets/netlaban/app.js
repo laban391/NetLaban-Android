@@ -261,6 +261,24 @@
     const rows = await API.getHomeRows();
 
     renderRow('row-trending', rows.trending);
+    const featured = rows.trending?.[0];
+    if (featured) {
+      const hero = document.getElementById('featuredHero');
+      const heroTitle = document.getElementById('featuredTitle');
+      const heroMeta = document.getElementById('featuredMeta');
+      const heroDesc = document.getElementById('featuredDesc');
+      const heroPlay = document.getElementById('featuredPlayBtn');
+      heroTitle.textContent = featured.title || 'Discover your next favourite';
+      heroMeta.textContent = featured.mediaType === 'tv' ? 'TRENDING SERIES' : 'TRENDING MOVIE';
+      heroDesc.textContent = featured.desc || 'A story worth pressing play for.';
+      const backdrop = featured.backdrop || featured.poster;
+      if (backdrop) {
+        hero.style.backgroundImage = `url("${backdrop}")`;
+        hero.classList.add('has-image');
+      }
+      heroPlay.textContent = '▶ View title';
+      heroPlay.onclick = () => openMovie(featured);
+    }
     renderRow('row-toprated', rows.topRated);
     renderRow('row-upcoming', rows.upcoming);
     renderRow('row-african', rows.african);
@@ -679,28 +697,67 @@
     }
   }
 
-  // NEW: Android Back-button handler.
-  // Keeps the NexStream player open instead of navigating away.
+  // In-app floating player: detach the live player element rather than
+  // reloading its iframe, so playback can continue while browsing the app.
+  const miniOverlay = document.getElementById('miniPlayerOverlay');
+  const miniMount = document.getElementById('miniPlayerMount');
+  const miniTitle = document.getElementById('miniPlayerTitle');
+  const expandMiniPlayer = document.getElementById('expandMiniPlayer');
+  const closeMiniPlayer = document.getElementById('closeMiniPlayer');
+  const playerWrapPlaceholder = document.createComment('NetLaban player position');
+  let playerIsMinimized = false;
+
+  function minimizePlayer() {
+    if (!currentMovie || !views.player.classList.contains('active')) return false;
+    setPlayerFullscreen(false);
+    if (playerWrap.parentNode !== miniMount) {
+      playerWrap.parentNode.insertBefore(playerWrapPlaceholder, playerWrap);
+      miniMount.appendChild(playerWrap);
+    }
+    miniTitle.textContent = currentMovie.title || 'Now playing';
+    miniOverlay.classList.remove('hidden');
+    playerIsMinimized = true;
+    showView('home');
+    return true;
+  }
+
+  function restorePlayer() {
+    if (!playerIsMinimized) return;
+    playerWrapPlaceholder.parentNode?.insertBefore(playerWrap, playerWrapPlaceholder);
+    playerWrapPlaceholder.remove();
+    miniOverlay.classList.add('hidden');
+    playerIsMinimized = false;
+    showView('player');
+  }
+
+  expandMiniPlayer?.addEventListener('click', restorePlayer);
+  miniMount?.addEventListener('click', event => {
+    if (event.target === miniMount) restorePlayer();
+  });
+  closeMiniPlayer?.addEventListener('click', () => {
+    if (playerIsMinimized) {
+      playerWrapPlaceholder.parentNode?.insertBefore(playerWrap, playerWrapPlaceholder);
+      playerWrapPlaceholder.remove();
+      miniOverlay.classList.add('hidden');
+      playerIsMinimized = false;
+    }
+    clearPlayerSource();
+    showView('home');
+  });
+
   window.netlabanHandleAndroidBack = () => {
     if (document.body.classList.contains('player-fullscreen')) {
       setPlayerFullscreen(false);
       showView('player');
       return true;
     }
-    if (
-      !nexStreamActive ||
-      !views.player.classList.contains('active')
-    ) {
-      return false;
+    if (playerIsMinimized) return false;
+    if (currentMovie && views.player.classList.contains('active')) {
+      returnedFromExternalPage = true;
+      handleAppReturn();
+      return minimizePlayer();
     }
-
-    returnedFromExternalPage = true;
-    handleAppReturn();
-
-    playerStatus.textContent =
-      'You are back in NetLaban. If playback paused, press play in the player.';
-
-    return true;
+    return false;
   };
 
   document.addEventListener('visibilitychange', () => {
@@ -1174,11 +1231,8 @@
   };
 
   backBtn.onclick = () => {
-    setPlayerFullscreen(false);
-    clearPlayerSource();
     if (reviewChannel) { reviewChannel(); reviewChannel = null; }
-    videoPlayer.classList.remove('hidden');
-    showView('home');
+    minimizePlayer();
   };
 
   // Initialize
