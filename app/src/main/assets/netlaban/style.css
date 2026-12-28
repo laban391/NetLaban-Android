@@ -1107,3 +1107,30 @@ body.player-minimized .mini-player-overlay { pointer-events:auto !important; }
   touch-action:none !important;
 }
 .mini-player-drag-handle:active { cursor:grabbing !important; }
+
+
+/* FreeStream Cinema visual layer — retains the existing NetLaban app structure. */
+:root { --nl-orange:#ff7900; --nl-hot:#ff3d16; --nl-gold:#ffc45c; --nl-bg:#05070c; --nl-card:#101420; }
+body { background:radial-gradient(ellipse at 82% 8%,rgba(255,112,0,.10),transparent 34%),#05070c; font-family:'Plus Jakarta Sans',sans-serif; }
+h1,h2,h3,.logo,.row-title,.pc-title,.featured-copy { font-family:'Outfit','Plus Jakarta Sans',sans-serif; }
+.hero-header { background:rgba(5,7,12,.78); backdrop-filter:blur(18px); }
+.logo { letter-spacing:-.055em; }
+.brand-mark { color:#ff8a00; text-shadow:0 0 20px rgba(255,126,0,.5); }
+.home-search-box { border:1px solid rgba(255,255,255,.09); background:rgba(17,22,34,.82); border-radius:17px; }
+.home-search-shortcut,.featured-play,.action-btn:not(.outline) { background:linear-gradient(135deg,#ff9a00 0%,#ff5e00 52%,#ff2e00 100%); }
+.featured-hero { min-height:390px; border:1px solid rgba(255,255,255,.08); border-radius:25px; overflow:hidden; background-color:#101420; background-size:cover; background-position:center 30%; box-shadow:0 20px 55px rgba(0,0,0,.32); transition:opacity .25s ease,transform .25s ease; }
+.featured-hero.hero-changing { opacity:.72; transform:scale(.995); }
+.featured-copy { max-width:620px; }
+.featured-eyebrow { color:#ff9a32; letter-spacing:.18em; font-weight:800; }
+.featured-title,.featured-copy h2 { text-wrap:balance; }
+.featured-dots { display:flex; gap:6px; align-items:center; }
+.featured-dots i { display:block; width:19px; height:3px; border-radius:9px; background:rgba(255,255,255,.28); transition:width .25s,background .25s; }
+.featured-dots i.active { width:34px; background:#ff8500; box-shadow:0 0 12px rgba(255,133,0,.5); }
+.row-title { font-weight:750; letter-spacing:-.025em; }
+.poster-card { border:1px solid rgba(255,255,255,.055); border-radius:15px; overflow:hidden; background:#101420; box-shadow:0 9px 22px rgba(0,0,0,.22); }
+.poster-card img { border-radius:0; }
+.bottom-nav { background:rgba(12,15,24,.88); border:1px solid rgba(255,255,255,.1); box-shadow:0 14px 40px rgba(0,0,0,.45); backdrop-filter:blur(22px); }
+.bottom-nav .nav-btn.active { color:#ff9a28; }
+.action-btn { border-radius:14px; font-weight:800; }
+.glass-panel,.profile-card { background:rgba(16,20,32,.82); border-color:rgba(255,255,255,.09); backdrop-filter:blur(18px); }
+@media(max-width:600px) { .featured-hero { min-height:350px; border-radius:21px; } .featured-copy { max-width:88%; } }
