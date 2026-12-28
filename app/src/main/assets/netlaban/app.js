@@ -211,9 +211,6 @@
   function makePosterCard(movie) {
     const card = document.createElement('div');
     card.className = 'poster-card';
-    const trendingContainer = document.getElementById('row-trending');
-    const isTrending = Boolean(trendingContainer && trendingContainer.contains(card) === false && arguments.length && movie && document.getElementById('row-trending')?.dataset.rendering === 'true');
-    if (isTrending) card.classList.add('ranked-poster');
 
     const image = document.createElement('img');
     image.loading = 'lazy';
@@ -227,14 +224,6 @@
     title.textContent = movie.title;
 
     card.appendChild(image);
-    if (isTrending) {
-      const rank = document.createElement('span'); rank.className='poster-rank'; rank.textContent=String((Number(card.dataset.rank)||0)+1);
-      const rating = document.createElement('span'); rating.className='poster-rating'; rating.textContent='★ '+(movie.rating||'NR');
-      const quality = document.createElement('span'); quality.className='poster-quality'; quality.textContent='HD';
-      const quick = document.createElement('button'); quick.type='button'; quick.className='poster-quick-play'; quick.textContent='▶'; quick.setAttribute('aria-label','Open '+movie.title);
-      quick.addEventListener('click',event=>{event.stopPropagation();openMovie(movie);});
-      card.append(rank,rating,quality,quick);
-    }
     card.appendChild(title);
     card.onclick = () => openMovie(movie);
 
