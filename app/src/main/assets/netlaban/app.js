@@ -611,7 +611,7 @@
 
   const trailerFrame = document.createElement('iframe');
   trailerFrame.className = 'trailer-preview-frame hidden';
-  trailerFrame.title = 'Official movie trailer preview';
+  trailerFrame.title = 'Official Vimeo trailer preview';
   trailerFrame.allow = 'autoplay; encrypted-media; picture-in-picture';
   trailerFrame.allowFullscreen = true;
   trailerFrame.loading = 'lazy';
@@ -995,13 +995,13 @@
 
         if (details.trailerKey) {
           trailerFrame.src =
-            `https://www.youtube-nocookie.com/embed/${encodeURIComponent(details.trailerKey)}?autoplay=1&mute=0&controls=0&playsinline=1&rel=0&iv_load_policy=3&fs=0&disablekb=1`;
+            `https://player.vimeo.com/video/${encodeURIComponent(details.trailerKey)}?autoplay=1&muted=0&controls=0&title=0&byline=0&portrait=0&dnt=1`;
           trailerFrame.classList.remove('hidden');
           playerStatus.textContent =
             'Playing official trailer preview with audio enabled.';
         } else {
           playerStatus.textContent =
-            'No official trailer preview is available for this title. Select Watch Now to check full playback availability.';
+            'No clean Vimeo trailer preview is available for this title. Select Watch Now to check full playback availability.';
         }
 
         loadSimilarTitles(currentMovie);
