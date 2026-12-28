@@ -124,6 +124,32 @@ class MainActivity : Activity() {
             runOnUiThread { setNativePlayerFullscreen(active) }
         }
 
+        @JavascriptInterface
+        fun enterPictureInPicture() {
+            runOnUiThread {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                    pipEligible && !isInPictureInPictureMode
+                ) {
+                    updatePipParams()
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                        enterPictureInPictureMode(
+                            PictureInPictureParams.Builder()
+                                .setAspectRatio(Rational(16, 9))
+                                .build()
+                        )
+                    } else {
+                        enterPictureInPictureMode(
+                            PictureInPictureParams.Builder()
+                                .setAspectRatio(Rational(16, 9))
+                                .setAutoEnterEnabled(true)
+                                .setSeamlessResizeEnabled(true)
+                                .build()
+                        )
+                    }
+                }
+            }
+        }
+
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -378,7 +404,11 @@ class MainActivity : Activity() {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
             pipEligible && !isInPictureInPictureMode
         ) {
-            webView.evaluateJavascript("document.body.classList.add('pip-mode')", null)
+            webView.evaluateJavascript(
+                "document.body.classList.add('pip-mode');" +
+                    "document.getElementById('miniPlayerOverlay')?.classList.add('hidden')",
+                null
+            )
             topBar.visibility = View.GONE
             enterPictureInPictureMode(
                 PictureInPictureParams.Builder()
@@ -398,7 +428,8 @@ class MainActivity : Activity() {
         }
         if (::webView.isInitialized) {
             val script = if (isInPictureInPictureMode) {
-                "document.body.classList.add('pip-mode')"
+                "document.body.classList.add('pip-mode');" +
+                    "document.getElementById('miniPlayerOverlay')?.classList.add('hidden')"
             } else {
                 "document.body.classList.remove('pip-mode')"
             }
