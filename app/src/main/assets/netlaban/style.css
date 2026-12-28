@@ -1507,3 +1507,46 @@ body.player-minimized .player-wrap.mini-player-floating iframe{
   border-radius:0!important;
   background:#000!important;
 }
+
+
+/* Keep the inactive player view rendered while its live iframe is floated.
+   A display:none ancestor suppresses fixed descendants on Android WebView. */
+body.player-minimized #view-player{
+  display:block!important;
+  position:static!important;
+  width:auto!important;
+  height:auto!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:visible!important;
+  pointer-events:none!important;
+  background:transparent!important;
+}
+body.player-minimized #view-player > :not(.player-wrap){
+  display:none!important;
+}
+body.player-minimized #view-player .player-wrap.mini-player-floating{
+  position:fixed!important;
+  z-index:9010!important;
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+  overflow:hidden!important;
+  transform:none!important;
+}
+body.player-minimized #view-player .player-wrap.mini-player-floating iframe,
+body.player-minimized #view-player .player-wrap.mini-player-floating video{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  position:absolute!important;
+  inset:0!important;
+  border:0!important;
+  background:#000!important;
+}
