@@ -961,6 +961,7 @@
   reviewForm.addEventListener('submit', event => submitReview(event, reviewText.value));
 
   async function openMovie(movie) {
+    if (playerIsMinimized) restorePlayer();
     currentMovie = movie;
     selectedSeasonNumber = 1;
     selectedEpisodeNumber = 1;
