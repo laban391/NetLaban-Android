@@ -989,8 +989,15 @@
   });
 
   window.netlabanHandleAndroidBack = () => {
+    // A single Android Back press exits fullscreen and docks the live player,
+    // rather than leaving the user on a full-screen player with no visible popup.
     if (document.body.classList.contains('player-fullscreen')) {
       setPlayerFullscreen(false);
+      if (currentMovie && views.player.classList.contains('active')) {
+        returnedFromExternalPage = true;
+        handleAppReturn();
+        return minimizePlayer('home');
+      }
       showView('player');
       return true;
     }
@@ -999,7 +1006,7 @@
     if (currentMovie && views.player.classList.contains('active')) {
       returnedFromExternalPage = true;
       handleAppReturn();
-      return minimizePlayer();
+      return minimizePlayer('home');
     }
     return false;
   };
@@ -1016,10 +1023,8 @@
   window.addEventListener('pageshow', handleAppReturn);
 
   nexStreamFrame.addEventListener('load', () => {
-    // Cross-origin provider playback state is not readable by the app. The
-    // viewer's explicit Watch Now action plus a successfully loaded player is
-    // the strongest available confirmation for this provider.
-    if(nexStreamActive && currentMovie) addContinueItem(currentMovie,0);
+    // The title was saved on the explicit Watch Now action. Do not reset its
+    // progress here: iframe load is not proof of playback progress. 
     if (!nexStreamActive) return;
 
     if (nexStreamLoadTimer) {
@@ -1373,6 +1378,9 @@
       (currentMovie.mediaType === 'tv' ||
         currentMovie.mediaType === 'movie')
     ) {
+      // The user explicitly started this title. Save it immediately so Continue
+      // Watching is populated even when the provider iframe loads slowly.
+      addContinueItem(currentMovie, 0);
       videoPlayer.classList.add('hidden');
       nexStreamFrame.classList.remove('hidden');
 
@@ -1414,6 +1422,8 @@
       !currentMovie.playbackId
     ) return;
 
+    // Save only after a valid playable source has been confirmed.
+    addContinueItem(currentMovie, 0);
     videoPlayer.classList.remove('hidden');
 
     const streamUrl =
