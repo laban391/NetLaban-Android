@@ -53,9 +53,21 @@ const API = (() => {
 
   async function getDetails(movie) {
     const type = movie.mediaType === 'tv' ? 'tv' : 'movie';
-    const data = await request(`/${type}/${encodeURIComponent(movie.id)}`);
+    const [data, videoData] = await Promise.all([
+      request(`/${type}/${encodeURIComponent(movie.id)}`),
+      request(`/${type}/${encodeURIComponent(movie.id)}/videos`).catch(() => ({results:[]}))
+    ]);
+    const trailer = (videoData.results || []).find(video =>
+      video.site === 'YouTube' &&
+      video.type === 'Trailer' &&
+      video.official &&
+      video.key
+    ) || (videoData.results || []).find(video =>
+      video.site === 'YouTube' && video.type === 'Trailer' && video.key
+    ) || null;
     return {
       ...movie,
+      trailerKey: trailer?.key || null,
       title: data.title || data.name || movie.title,
       year: (data.release_date || data.first_air_date || movie.year || '').slice(0,4),
       desc: data.overview || movie.desc,
