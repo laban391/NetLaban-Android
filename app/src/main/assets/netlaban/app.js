@@ -830,18 +830,18 @@
     continueItems.unshift({...movie,progress:Number(progress)||0,updatedAt:Date.now()});
     continueItems=continueItems.slice(0,15);saveContinueItems();renderContinueWatching();
   }
-  async function seedContinueShowcase(){
-    if(localStorage.getItem('fs_continue_seeded')==='1')return;
-    const titles=['John Wick','Interstellar','Inception'];
-    const progress=[68,45,32];
-    try{
-      const found=await Promise.all(titles.map(title=>API.search(title).then(data=>data.results.find(m=>m.title.toLowerCase()===title.toLowerCase()&&m.mediaType==='movie')||null).catch(()=>null)));
-      found.forEach((movie,index)=>{if(movie&&!continueItems.some(x=>String(x.id)===String(movie.id)&&x.mediaType===movie.mediaType))continueItems.push({...movie,progress:progress[index],showcase:true});});
-      continueItems=continueItems.slice(0,15);saveContinueItems();localStorage.setItem('fs_continue_seeded','1');renderContinueWatching();
-    }catch(_){}
+  try{
+    continueItems=JSON.parse(localStorage.getItem(CONTINUE_KEY)||'[]');
+    if(!Array.isArray(continueItems))continueItems=[];
+  }catch(_){continueItems=[];}
+  // Remove the old seeded showcase entries. Continue Watching is strictly
+  // populated by titles the viewer explicitly started watching.
+  const realContinueItems=continueItems.filter(item=>item&&!item.showcase);
+  if(realContinueItems.length!==continueItems.length){
+    continueItems=realContinueItems;
+    saveContinueItems();
   }
-  try{continueItems=JSON.parse(localStorage.getItem(CONTINUE_KEY)||'[]');if(!Array.isArray(continueItems))continueItems=[];}catch(_){continueItems=[];}
-  renderContinueWatching();seedContinueShowcase();
+  renderContinueWatching();
   continueSeeAll?.addEventListener('click',()=>{renderContinueModal();continueModal.classList.remove('hidden');});
   continueModalClose?.addEventListener('click',()=>continueModal.classList.add('hidden'));
   continueModal?.addEventListener('click',event=>{if(event.target===continueModal)continueModal.classList.add('hidden');});
@@ -889,8 +889,7 @@
     miniTitle.textContent = currentMovie.title || 'Now playing';
     expandMiniPlayer.textContent='▶';
     miniSubtitle.textContent = currentMovie.mediaType==='tv' ? 'TV series · Playing' : 'Movie · Playing';
-    addContinueItem(currentMovie,0);
-    continueSection.classList.remove('hidden');
+    continueSection.classList.toggle('hidden',continueItems.length===0);
     miniOverlay.classList.remove('hidden');
     playerIsMinimized = true;
     showView(destination);
@@ -969,12 +968,15 @@
     playerIsMinimized = false;
     miniPosition = null;
     clearPlayerSource();
-    continueSection?.classList.add('hidden');
     showView('home');
   });
 
   window.addEventListener('resize', () => {
     if (playerIsMinimized && miniPosition) applyMiniPosition(miniPosition.left, miniPosition.top);
+  });
+
+  videoPlayer.addEventListener('play',()=>{
+    if(currentMovie) addContinueItem(currentMovie,0);
   });
 
   videoPlayer.addEventListener('timeupdate',()=>{
@@ -1013,6 +1015,10 @@
   window.addEventListener('pageshow', handleAppReturn);
 
   nexStreamFrame.addEventListener('load', () => {
+    // Cross-origin provider playback state is not readable by the app. The
+    // viewer's explicit Watch Now action plus a successfully loaded player is
+    // the strongest available confirmation for this provider.
+    if(nexStreamActive && currentMovie) addContinueItem(currentMovie,0);
     if (!nexStreamActive) return;
 
     if (nexStreamLoadTimer) {
@@ -1357,8 +1363,6 @@
 
   watchNowBtn.addEventListener('click', () => {
     if (!currentMovie) return;
-    addContinueItem(currentMovie,0);
-
     setPlayerFullscreen(true);
     clearPlayerSource();
 
