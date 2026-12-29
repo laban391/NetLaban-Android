@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.util.Log
 import android.util.Rational
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -483,9 +484,22 @@ class MainActivity : Activity() {
         exitDialog?.show()
     }
 
+    // Catch the three-button navigation bar Back key before Android's
+    // default Activity handling can finish the WebView host.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+                Log.d("NetLabanBack", "Hardware Back key intercepted")
+                handleBackPress()
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     @Deprecated("Deprecated in Android API")
     override fun onBackPressed() {
-        // Keep the same behavior on Android versions using the legacy callback.
+        Log.d("NetLabanBack", "Activity onBackPressed callback")
         handleBackPress()
     }
 }
