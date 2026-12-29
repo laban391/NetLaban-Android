@@ -1420,6 +1420,44 @@
     });
   }
 
+  // Side controls stay as small icons and expand only while being used.
+  const adjustmentPairs=[
+    [document.getElementById('volumeAdjustment'),document.getElementById('volumeAdjustmentToggle'),volumeControl],
+    [document.getElementById('brightnessAdjustment'),document.getElementById('brightnessAdjustmentToggle'),brightnessControl]
+  ];
+  adjustmentPairs.forEach(([panel,toggle,slider])=>{
+    if(!panel||!toggle)return;
+    let hideTimer=null;
+    const close=()=>{
+      panel.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded','false');
+    };
+    const scheduleClose=()=>{
+      clearTimeout(hideTimer);
+      hideTimer=setTimeout(close,2600);
+    };
+    toggle.addEventListener('click',()=>{
+      const opening=!panel.classList.contains('is-open');
+      adjustmentPairs.forEach(([other,otherToggle])=>{
+        if(other!==panel&&other){other.classList.remove('is-open');otherToggle?.setAttribute('aria-expanded','false');}
+      });
+      clearTimeout(hideTimer);
+      panel.classList.toggle('is-open',opening);
+      toggle.setAttribute('aria-expanded',String(opening));
+      if(opening)scheduleClose();
+    });
+    if(slider){
+      ['input','pointerdown','touchstart'].forEach(evt=>slider.addEventListener(evt,()=>{
+        clearTimeout(hideTimer);
+        panel.classList.add('is-open');
+        toggle.setAttribute('aria-expanded','true');
+      },{passive:true}));
+      ['change','pointerup','touchend','blur'].forEach(evt=>slider.addEventListener(evt,scheduleClose));
+    }
+    panel.addEventListener('pointerenter',()=>clearTimeout(hideTimer));
+    panel.addEventListener('pointerleave',scheduleClose);
+  });
+
   // Initialize
   renderFavorites();
   loadHome();
