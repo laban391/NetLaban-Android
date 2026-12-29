@@ -789,7 +789,7 @@
     }
 
     playerStatus.textContent =
-      'NexStream player loaded. If an advertisement opens, return to NetLaban; playback may resume in the player.';
+      'Codespecters player page loaded. If the video does not start automatically, use the Play control inside the player.';
   });
 
   function clearPlayerSource() {
@@ -1032,9 +1032,6 @@
 
     showView('player');
 
-    // TMDB titles start directly in the Codespecters player when selected.
-    if (isNexStreamEligible) watchNowBtn.click();
-
     if (movie.source !== 'mux') {
       try {
         const details = await API.getDetails(movie);
@@ -1087,6 +1084,18 @@
         loadReviews(movie);
       }
     }
+
+    // Start only after TV seasons and episode defaults have finished loading.
+    // Starting earlier increments playerActionVersion and cancels the details request.
+    if (
+      isNexStreamEligible &&
+      openMovieVersion === playerActionVersion &&
+      currentMovie &&
+      String(currentMovie.id) === String(movie.id) &&
+      currentMovie.mediaType === movie.mediaType
+    ) {
+      watchNowBtn.click();
+    }
   }
 
   watchNowBtn.addEventListener('click', () => {
@@ -1119,10 +1128,11 @@
           ? `tv/${mediaId}/${selectedSeasonNumber}/${selectedEpisodeNumber}`
           : `movie/${mediaId}`;
 
-      // Load the provider's embedded player directly inside NetLaban and
-      // request autoplay. No external browser/window or player-picker is used.
+      // Use the documented Codespecters embed route and required API key.
+      // The iframe's allow="autoplay" grants permission, but the provider/browser
+      // may still require a tap on its own Play control.
       const requestedSrc =
-        `https://api.codespecters.com/embed/${embedPath}?apikey=${encodeURIComponent(NEXSTREAM_API_KEY)}&autoplay=1`;
+        `https://api.codespecters.com/embed/${embedPath}?apikey=${encodeURIComponent(NEXSTREAM_API_KEY)}`;
 
       playerStatus.textContent =
         currentMovie.mediaType === 'tv'
@@ -1135,7 +1145,7 @@
       nexStreamLoadTimer = setTimeout(() => {
         if (nexStreamActive) {
           playerStatus.textContent =
-            'Still waiting for NexStream. Check your connection; if an advert opened, return here and press play in the player.';
+            'Codespecters has not confirmed playback. Check that the API key allows this site and that the title is available, then try the player Play control.';
         }
       }, 25000);
 
