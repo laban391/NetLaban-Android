@@ -16,7 +16,7 @@ const API = (() => {
     return {id:m.id,title:m.title || m.name || 'Untitled',year:(m.release_date || m.first_air_date || '').slice(0,4),
       poster:m.poster_path ? IMG+m.poster_path : '', backdrop:m.backdrop_path ? BACKDROP+m.backdrop_path : '',
       desc:m.overview || 'No description available.',rating:m.vote_average ? m.vote_average.toFixed(1) : 'NR',
-      mediaType:m.media_type || 'movie', source:'tmdb'};
+      mediaType:m.media_type || 'movie', popularity:m.popularity || 0, source:'tmdb'};
   }
   async function request(path, params={}) {
     const url = new URL(BASE + path);
@@ -89,7 +89,7 @@ const API = (() => {
         if (!requests.length) return {results:[],page,totalPages:1,totalResults:0};
         const results = await Promise.all(requests);
         const merged = results.flatMap(item=>item.results)
-          .sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0));
+          .sort((a,b)=>(Number(b.popularity)||0)-(Number(a.popularity)||0));
         return {
           results:merged,
           page,
