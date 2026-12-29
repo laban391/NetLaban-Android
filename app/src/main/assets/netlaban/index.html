@@ -309,7 +309,7 @@
   });
   window.NETLABAN_FIREBASE_READY.then(() => {
     const appScript = document.createElement("script");
-    appScript.src = "app.js";
+    appScript.src = "app.js?v=20a3af66";
     document.body.appendChild(appScript);
   }).catch(error => console.error("Firebase initialization failed", error));
 </script>
