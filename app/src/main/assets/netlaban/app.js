@@ -50,6 +50,7 @@
     nav.style.display = 'flex';
     showView('home');
     if (typeof renderProfile === 'function') renderProfile();
+    if (typeof loadContinueItems === 'function') loadContinueItems();
   }
   function showVerificationPage(email) {
     authView.classList.remove('active');
@@ -726,8 +727,168 @@
   let nexStreamActive = false;
   let nexStreamLoadTimer = null;
   let returnedFromExternalPage = false;
+
   let selectedSeasonNumber = 1;
   let selectedEpisodeNumber = 1;
+  let continueItems = [];
+  let pendingResumeTime = 0;
+  const continueSection = document.getElementById('continueWatchingSection');
+  const continueList = document.getElementById('continueWatchingList');
+  const continueModal = document.getElementById('continueModal');
+  const continueModalGrid = document.getElementById('continueModalGrid');
+  const continueSeeAll = document.getElementById('continueSeeAll');
+  const continueModalClose = document.getElementById('continueModalClose');
+
+  function continueStorageKey() {
+    return 'netlaban_continue_v2:' + (firebaseUser?.uid || 'guest');
+  }
+
+  function saveContinueItems() {
+    try { localStorage.setItem(continueStorageKey(), JSON.stringify(continueItems)); }
+    catch (error) { console.warn('[NetLaban] Could not save Continue Watching:', error); }
+  }
+
+  function loadContinueItems() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(continueStorageKey()) || '[]');
+      continueItems = Array.isArray(saved) ? saved.filter(item => item && item.id && item.title) : [];
+    } catch (_) { continueItems = []; }
+    renderContinueWatching();
+  }
+
+  function addContinueItem(movie, currentTime = 0, duration = 0, season = selectedSeasonNumber, episode = selectedEpisodeNumber, progressKnown = false) {
+    if (!movie || !movie.id) return null;
+    const mediaType = movie.mediaType === 'tv' ? 'tv' : 'movie';
+    const key = String(movie.id) + ':' + mediaType + (mediaType === 'tv' ? ':' + season + ':' + episode : '');
+    let item = continueItems.find(entry => entry.key === key);
+    if (!item) {
+      item = {
+        key, id: movie.id, mediaType, title: movie.title || 'Untitled',
+        poster: movie.poster || movie.backdrop || '',
+        backdrop: movie.backdrop || movie.poster || '',
+        year: movie.year || '', rating: movie.rating || '',
+        desc: movie.desc || '', source: movie.source || '',
+        playbackId: movie.playbackId || '',
+        season: mediaType === 'tv' ? Number(season) || 1 : 0,
+        episode: mediaType === 'tv' ? Number(episode) || 1 : 0,
+        currentTime: 0, duration: 0, progress: 0,
+        progressKnown: false, updatedAt: Date.now()
+      };
+      continueItems.unshift(item);
+    }
+    item.title = movie.title || item.title;
+    item.poster = movie.poster || item.poster;
+    item.backdrop = movie.backdrop || item.backdrop;
+    item.source = movie.source || item.source;
+    item.playbackId = movie.playbackId || item.playbackId;
+    if (progressKnown && Number.isFinite(duration) && duration > 0) {
+      item.currentTime = Math.max(0, Number(currentTime) || 0);
+      item.duration = duration;
+      item.progress = Math.max(0, Math.min(100, item.currentTime / duration * 100));
+      item.progressKnown = true;
+      if (item.progress >= 95) {
+        continueItems = continueItems.filter(entry => entry.key !== key);
+        saveContinueItems();
+        renderContinueWatching();
+        return null;
+      }
+    }
+    item.updatedAt = Date.now();
+    continueItems.sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0));
+    continueItems = continueItems.slice(0, 30);
+    saveContinueItems();
+    renderContinueWatching();
+    return item;
+  }
+
+  function makeContinueCard(item) {
+    const card = document.createElement('article');
+    card.className = 'continue-card';
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', 'Continue ' + item.title);
+    const image = document.createElement('img');
+    image.loading = 'lazy';
+    image.src = item.backdrop || item.poster || 'https://placehold.co/480x270/171717/ffffff?text=NetLaban';
+    image.alt = item.title;
+    const shade = document.createElement('div');
+    shade.className = 'continue-card-shade';
+    const copy = document.createElement('div');
+    copy.className = 'continue-card-copy';
+    const title = document.createElement('strong');
+    title.textContent = item.title;
+    const meta = document.createElement('small');
+    if (item.mediaType === 'tv') {
+      meta.textContent = 'Series · S' + (item.season || 1) + ' E' + (item.episode || 1);
+    } else if (item.progressKnown) {
+      meta.textContent = 'Movie · ' + Math.floor(item.progress) + '% watched';
+    } else {
+      meta.textContent = 'Movie · Started';
+    }
+    copy.append(title, meta);
+    if (item.progressKnown) {
+      const track = document.createElement('div');
+      track.className = 'continue-progress';
+      const fill = document.createElement('i');
+      fill.style.width = Math.max(0, Math.min(100, item.progress)) + '%';
+      track.appendChild(fill);
+      copy.appendChild(track);
+    }
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'continue-card-play';
+    play.textContent = '▶';
+    play.setAttribute('aria-label', 'Continue ' + item.title);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'continue-card-remove';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', 'Remove ' + item.title + ' from Continue Watching');
+    const resume = () => {
+      if (continueModal) continueModal.classList.add('hidden');
+      const saved = { ...item };
+      pendingResumeTime = saved.progressKnown ? saved.currentTime || 0 : 0;
+      openMovie(saved, saved);
+    };
+    card.addEventListener('click', event => {
+      if (event.target === remove) return;
+      resume();
+    });
+    card.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); resume(); }
+    });
+    remove.addEventListener('click', event => {
+      event.stopPropagation();
+      continueItems = continueItems.filter(entry => entry.key !== item.key);
+      saveContinueItems();
+      renderContinueWatching();
+    });
+    card.append(image, shade, copy, play, remove);
+    return card;
+  }
+
+  function renderContinueWatching() {
+    if (!continueSection || !continueList) return;
+    continueList.innerHTML = '';
+    if (!continueItems.length) {
+      continueSection.classList.add('hidden');
+      if (continueModalGrid) continueModalGrid.innerHTML = '';
+      return;
+    }
+    continueSection.classList.remove('hidden');
+    continueItems.forEach(item => continueList.appendChild(makeContinueCard(item)));
+    if (continueModalGrid) {
+      continueModalGrid.innerHTML = '';
+      continueItems.forEach(item => continueModalGrid.appendChild(makeContinueCard(item)));
+    }
+  }
+
+  continueSeeAll?.addEventListener('click', () => continueModal?.classList.remove('hidden'));
+  continueModalClose?.addEventListener('click', () => continueModal?.classList.add('hidden'));
+  continueModal?.addEventListener('click', event => {
+    if (event.target === continueModal) continueModal.classList.add('hidden');
+  });
+  loadContinueItems();
 
   function setNativePipEligible(active) {
     try {
@@ -782,9 +943,9 @@
   function movePersistentDrag(e){if(!miniDrag||e.pointerId!==miniDrag.id)return;const dx=e.clientX-miniDrag.x,dy=e.clientY-miniDrag.y;if(!miniDrag.moved&&Math.hypot(dx,dy)>6)miniDrag.moved=true;if(miniDrag.moved){const p=clampPersistentPosition(miniDrag.left+dx,miniDrag.top+dy);miniPosition=p;applyPersistentMiniPosition(p);}}
   function endPersistentDrag(e){if(!miniDrag||e.pointerId!==miniDrag.id)return;const dragged=miniDrag.moved;miniDrag=null;if(!dragged)showView('player');}
   persistentPlayer.addEventListener('pointerdown',beginPersistentDrag);persistentPlayer.addEventListener('pointermove',movePersistentDrag);persistentPlayer.addEventListener('pointerup',endPersistentDrag);persistentPlayer.addEventListener('pointercancel',endPersistentDrag);
-  videoPlayer.addEventListener('play',()=>{persistentPlayPause.textContent='Ⅱ';persistentPlayPause.setAttribute('aria-label','Pause playback');if(currentMovie)addContinueItem(currentMovie,0);});
+  videoPlayer.addEventListener('play',()=>{persistentPlayPause.textContent='Ⅱ';persistentPlayPause.setAttribute('aria-label','Pause playback');if(currentMovie)addContinueItem(currentMovie,videoPlayer.currentTime||0,videoPlayer.duration||0,selectedSeasonNumber,selectedEpisodeNumber,Number.isFinite(videoPlayer.duration)&&videoPlayer.duration>0);});
   videoPlayer.addEventListener('pause',()=>{persistentPlayPause.textContent='▶';persistentPlayPause.setAttribute('aria-label','Resume playback');});
-  videoPlayer.addEventListener('timeupdate',()=>{const d=videoPlayer.duration,p=Number.isFinite(d)&&d>0?videoPlayer.currentTime/d*100:0;persistentProgress.style.width=Math.max(0,Math.min(100,p))+'%';if(!currentMovie||!Number.isFinite(d)||d<=0)return;const n=Math.round(p),k=String(currentMovie.id)+':'+(currentMovie.mediaType||'movie'),item=continueItems.find(x=>String(x.id)+':'+(x.mediaType||'movie')===k);if(item&&Math.abs((item.progress||0)-n)>=2){item.progress=n;item.updatedAt=Date.now();saveContinueItems();renderContinueWatching();}});
+  videoPlayer.addEventListener('timeupdate',()=>{const d=videoPlayer.duration,p=Number.isFinite(d)&&d>0?videoPlayer.currentTime/d*100:0;persistentProgress.style.width=Math.max(0,Math.min(100,p))+'%';if(currentMovie&&Number.isFinite(d)&&d>0)addContinueItem(currentMovie,videoPlayer.currentTime,d,selectedSeasonNumber,selectedEpisodeNumber,true);});
   window.netlabanHandleAndroidBack=()=>{if(currentMovie&&views.player.classList.contains('active')){showView('home');return true;}return false;};
 
   document.addEventListener('visibilitychange', () => {
@@ -850,10 +1011,10 @@
     }
   }
 
-  async function loadSeasonEpisodes(seasonNumber) {
+  async function loadSeasonEpisodes(seasonNumber, preferredEpisode = 1) {
     if (!currentMovie || currentMovie.mediaType !== 'tv') return;
     selectedSeasonNumber = Number(seasonNumber);
-    selectedEpisodeNumber = 1;
+    selectedEpisodeNumber = Number(preferredEpisode) || 1;
     seasonSelect.value = String(selectedSeasonNumber);
     watchNowBtn.textContent = `▶ Play S${selectedSeasonNumber} E1`;
     seriesEpisodeStatus.textContent = `Loading season ${selectedSeasonNumber} episodes…`;
@@ -866,6 +1027,7 @@
         seriesEpisodeStatus.textContent = 'No episode list is available for this season.';
         return;
       }
+      if (!episodes.some(ep => ep.episodeNumber === selectedEpisodeNumber)) selectedEpisodeNumber = episodes[0].episodeNumber;
       seriesEpisodeStatus.textContent = `${episodes.length} episode${episodes.length === 1 ? '' : 's'} in season ${selectedSeasonNumber}.`;
       episodes.forEach(ep => {
         const button = document.createElement('button');
@@ -987,13 +1149,13 @@
 
   reviewForm.addEventListener('submit', event => submitReview(event, reviewText.value));
 
-  async function openMovie(movie) {
+  async function openMovie(movie, resumeItem = null) {
     const openMovieVersion = ++playerActionVersion;
     if(playerIsMinimized)setPersistentPlayerMode('full');
     persistentPlayer.classList.remove('player-hidden');
     currentMovie = movie;
-    selectedSeasonNumber = 1;
-    selectedEpisodeNumber = 1;
+    selectedSeasonNumber = Number(resumeItem?.season) || 1;
+    selectedEpisodeNumber = Number(resumeItem?.episode) || 1;
     seriesEpisodesSection.classList.add('hidden');
     seasonSelect.innerHTML = '';
     episodeList.innerHTML = '';
@@ -1091,7 +1253,7 @@
           });
           const defaultSeason = details.seasons.find(season => season.season_number === 1) || details.seasons[0];
           selectedSeasonNumber = defaultSeason.season_number;
-          await loadSeasonEpisodes(selectedSeasonNumber);
+          await loadSeasonEpisodes(selectedSeasonNumber, selectedEpisodeNumber);
           watchNowBtn.textContent = `▶ Play S${selectedSeasonNumber} E1`;
         } else {
           seriesEpisodesSection.classList.add('hidden');
@@ -1107,6 +1269,10 @@
 
     // Start only after TV seasons and episode defaults have finished loading.
     // Starting earlier increments playerActionVersion and cancels the details request.
+    if (resumeItem && currentMovie && currentMovie.source === 'mux') {
+      watchNowBtn.click();
+    }
+
     if (
       isNexStreamEligible &&
       openMovieVersion === playerActionVersion &&
@@ -1162,6 +1328,7 @@
             : 'Connecting to Codespecters…';
 
         nexStreamActive = true;
+        addContinueItem(selectedMovie, 0, 0, selectedSeasonNumber, selectedEpisodeNumber, false);
         setNativePipEligible(true);
         nexStreamFrame.src = requestedSrc;
 
@@ -1206,6 +1373,7 @@
         videoPlayer.canPlayType('application/vnd.apple.mpegurl')
       ) {
         videoPlayer.src = streamUrl;
+        if (pendingResumeTime > 0) videoPlayer.addEventListener('loadedmetadata', () => { videoPlayer.currentTime = pendingResumeTime; pendingResumeTime = 0; }, { once: true });
         playerStatus.textContent = 'Video is ready. Press play to watch.';
       } else {
         playerStatus.textContent =
