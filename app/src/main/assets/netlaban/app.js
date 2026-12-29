@@ -122,10 +122,31 @@
     } catch(error) { authMessage.textContent=error.message || 'Could not complete sign-in. Please try again.'; }
     finally { authSubmit.disabled=false; }
   });
+  const nativeGoogleRequests = new Map();
+  window.netLabanGoogleSignInResult = (requestId, idToken, errorMessage) => {
+    const pending = nativeGoogleRequests.get(requestId);
+    if (!pending) return;
+    nativeGoogleRequests.delete(requestId);
+    if (idToken) pending.resolve(idToken);
+    else pending.reject(new Error(errorMessage || 'Google sign-in was cancelled or failed.'));
+  };
   googleSignInBtn.addEventListener('click', async () => {
     googleSignInBtn.disabled=true; authMessage.textContent='';
-    try { firebase=firebase||await window.NETLABAN_FIREBASE_READY; firebaseUser=await firebase.googleLogin(); enterApp({name:firebaseUser.displayName,email:firebaseUser.email}); showToast('Signed in with Google.'); }
-    catch(error) { authMessage.textContent=error.message || 'Google sign-in failed. Try again.'; }
+    try {
+      firebase=firebase||await window.NETLABAN_FIREBASE_READY;
+      if (window.NetLabanGoogle?.signIn) {
+        const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        const idToken = await new Promise((resolve,reject) => {
+          nativeGoogleRequests.set(requestId,{resolve,reject});
+          window.NetLabanGoogle.signIn(requestId);
+        });
+        firebaseUser = await firebase.googleLoginWithIdToken(idToken);
+      } else {
+        firebaseUser = await firebase.googleLogin();
+      }
+      enterApp({name:firebaseUser.displayName,email:firebaseUser.email});
+      showToast('Signed in with Google.');
+    } catch(error) { authMessage.textContent=error.message || 'Google sign-in failed. Try again.'; }
     finally { googleSignInBtn.disabled=false; }
   });
   forgotPasswordBtn.addEventListener('click', async () => {
