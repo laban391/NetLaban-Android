@@ -782,9 +782,12 @@
     item.source = movie.source || item.source;
     item.playbackId = movie.playbackId || item.playbackId;
     if (progressKnown && Number.isFinite(duration) && duration > 0) {
-      item.currentTime = Math.max(0, Number(currentTime) || 0);
+      const nextTime = Math.max(0, Number(currentTime) || 0);
+      const nextProgress = Math.max(0, Math.min(100, nextTime / duration * 100));
+      if (item.progressKnown && Math.abs((item.progress || 0) - nextProgress) < 2 && Date.now() - (item.updatedAt || 0) < 10000) return item;
+      item.currentTime = nextTime;
       item.duration = duration;
-      item.progress = Math.max(0, Math.min(100, item.currentTime / duration * 100));
+      item.progress = nextProgress;
       item.progressKnown = true;
       if (item.progress >= 95) {
         continueItems = continueItems.filter(entry => entry.key !== key);
