@@ -703,17 +703,10 @@
     window.IframeShield.allowDomain('api.themoviedb.org');
   }
 
-  const nexStreamFrame = document.createElement('iframe');
-  nexStreamFrame.className = 'nexstream-frame hidden';
-  nexStreamFrame.title = 'Third-party movie player';
-  nexStreamFrame.allow =
-    'autoplay; encrypted-media; fullscreen; picture-in-picture';
-  nexStreamFrame.allowFullscreen = true;
-  nexStreamFrame.referrerPolicy = 'no-referrer';
-  nexStreamFrame.setAttribute('frameborder', '0');
-  nexStreamFrame.loading = 'eager';
-
-  playerWrap.appendChild(nexStreamFrame);
+  // Use the same persistent, statically-declared iframe pattern as the
+  // known-working FreeStream page. The iframe itself is never recreated.
+  const nexStreamFrame = document.getElementById('nexStreamFrame');
+  nexStreamFrame.src = 'about:blank';
 
   const NEXSTREAM_API_KEY =
     'nx_c37e0f54bcf98203abdab2d0f9edbdbe';
