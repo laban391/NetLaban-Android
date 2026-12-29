@@ -660,9 +660,17 @@
       if (window.NetLabanNative && typeof window.NetLabanNative.setPlayerFullscreen === 'function') {
         window.NetLabanNative.setPlayerFullscreen(Boolean(active));
       } else if (active) {
-        playerWrap.requestFullscreen?.().then(() => {
-          try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (_) {}
-        }).catch(() => {});
+        // Fullscreen the persistent player container, not only the video frame.
+        // The Exit button is a sibling of .player-wrap and must remain visible.
+        const fullscreenTarget = document.getElementById('persistentPlayer') || playerWrap;
+        if (fullscreenTarget?.requestFullscreen) {
+          fullscreenTarget.requestFullscreen().then(() => {
+            try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (_) {}
+          }).catch(error => {
+            console.warn('[NetLaban] Fullscreen request failed:', error);
+            document.body.classList.remove('player-fullscreen');
+          });
+        }
       } else {
         if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
         try { screen.orientation?.unlock?.(); } catch (_) {}
