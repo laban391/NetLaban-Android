@@ -247,6 +247,7 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
         webView.addJavascriptInterface(NetLabanBridge(), "NetLabanNative")
+        webView.addJavascriptInterface(GoogleSignInBridge(this, webView), "NetLabanGoogle")
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onCreateWindow(
