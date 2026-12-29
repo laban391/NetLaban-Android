@@ -168,6 +168,9 @@
     if(wasPlayerVisible&&name!=='player'&&currentMovie)setPersistentPlayerMode('mini');
     else if(name==='player')setPersistentPlayerMode('full');
     Object.entries(views).forEach(([key,element])=>element.classList.toggle('active',key===name));
+    try {
+      window.NetLabanNative?.setPlayerViewVisible?.(name==='player');
+    } catch (_) {}
     navBtns.forEach(button=>button.classList.toggle('active',button.dataset.route===name));
     window.scrollTo(0,0);
   }
