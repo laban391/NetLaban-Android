@@ -1251,7 +1251,7 @@
             option.textContent = season.name || `Season ${season.season_number}`;
             seasonSelect.appendChild(option);
           });
-          const defaultSeason = details.seasons.find(season => season.season_number === 1) || details.seasons[0];
+          const defaultSeason = details.seasons.find(season => season.season_number === selectedSeasonNumber) || details.seasons.find(season => season.season_number === 1) || details.seasons[0];
           selectedSeasonNumber = defaultSeason.season_number;
           await loadSeasonEpisodes(selectedSeasonNumber, selectedEpisodeNumber);
           watchNowBtn.textContent = `▶ Play S${selectedSeasonNumber} E1`;
@@ -1360,6 +1360,7 @@
         muxHls.attachMedia(videoPlayer);
 
         muxHls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+          if (pendingResumeTime > 0) { videoPlayer.currentTime = pendingResumeTime; pendingResumeTime = 0; }
           playerStatus.textContent = 'Video is ready. Press play to watch.';
         });
 
