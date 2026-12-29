@@ -1896,3 +1896,10 @@ button:focus-visible, a:focus-visible {
 .player-adjustment-panel input[type=range]{width:100%;height:24px;margin:0;accent-color:#73dfff;touch-action:pan-x}
 #persistentPlayer.mode-mini .player-adjustments{display:none!important}
 @media(max-width:380px){.player-adjustments{padding:0 5px}.player-adjustment-toggle{width:34px;height:38px;flex-basis:34px}.player-adjustment-panel{width:94px;padding:6px}.player-adjustment{gap:4px}}
+
+/* Keep the movie canvas unobstructed when adjustment controls are idle. */
+#persistentPlayer.mode-full .player-adjustments{opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease;}
+#persistentPlayer.mode-full .player-adjustments.is-visible{opacity:1;visibility:visible;}
+#persistentPlayer.mode-full .player-adjustments.is-visible .player-adjustment{pointer-events:auto;}
+#persistentPlayer.mode-full .player-adjustments:not(.is-visible){pointer-events:none;}
+#persistentPlayer.mode-full .player-adjustments.is-visible .player-adjustment-panel{pointer-events:auto;}
