@@ -449,7 +449,6 @@
   // Worldwide catalogue
   const catalogGrid = document.getElementById('catalogGrid');
   const catalogStatus = document.getElementById('catalogStatus');
-  const loadMoreBtn = document.getElementById('loadMoreBtn');
   const genreFilters = document.getElementById('genreFilters');
 
   let catalogPage = 1;
@@ -484,48 +483,72 @@
     });
   }
 
-  async function loadCatalogue(append = true) {
-    loadMoreBtn.disabled = true;
-    loadMoreBtn.textContent = 'Loading…';
-    catalogStatus.textContent =
-      'Loading movies from the worldwide catalogue…';
+  let catalogLoading = false;
 
-    if (!append) catalogGrid.innerHTML = '';
+  async function loadCatalogue(append = true) {
+    if (catalogLoading || (append && catalogPage > catalogTotalPages)) return;
+    catalogLoading = true;
+    catalogStatus.textContent = 'Loading more movies…';
+
+    if (!append) {
+      catalogGrid.innerHTML = '';
+      catalogPage = 1;
+      catalogTotalPages = 1;
+    }
 
     try {
-      const data = await API.discover(catalogPage, activeGenre);
+      const requestedPage = catalogPage;
+      const data = await API.discover(requestedPage, activeGenre);
       catalogTotalPages = data.totalPages;
 
       data.results.forEach(movie =>
         catalogGrid.appendChild(makePosterCard(movie))
       );
 
-      catalogStatus.textContent =
-        `Showing page ${catalogPage} of ${catalogTotalPages}. Catalogue results are supplied by TMDB.`;
+      catalogPage = requestedPage + 1;
+      catalogStatus.textContent = catalogPage > catalogTotalPages
+        ? 'You have reached the end of the catalogue.'
+        : 'Scroll down to discover more movies.';
 
-      loadMoreBtn.classList.toggle(
-        'hidden',
-        catalogPage >= catalogTotalPages
-      );
+      if (!data.results.length || requestedPage >= catalogTotalPages) {
+        catalogPage = catalogTotalPages + 1;
+      }
     } catch (error) {
       catalogStatus.textContent =
-        'Could not load movies. Check your internet connection and try again.';
-      loadMoreBtn.classList.remove('hidden');
+        'Could not load movies. Scroll down to retry.';
     } finally {
-      loadMoreBtn.disabled = false;
-      loadMoreBtn.textContent = 'Load more movies';
+      catalogLoading = false;
     }
   }
 
-  loadMoreBtn.onclick = () => {
-    if (catalogPage < catalogTotalPages) {
-      catalogPage++;
-      loadCatalogue(true);
-    }
-  };
+  let catalogueScrollTick = false;
+  window.addEventListener('scroll', () => {
+    if (catalogueScrollTick || catalogLoading || catalogPage > catalogTotalPages) return;
+    catalogueScrollTick = true;
+    window.requestAnimationFrame(() => {
+      catalogueScrollTick = false;
+      const nearBottom = window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 700;
+      if (nearBottom) loadCatalogue(true);
+    });
+  }, { passive: true });
 
   buildGenreFilters();
   loadCatalogue(false);
+
+  // Home collection chips navigate to their matching collection.
+  const homeCategoryChips = document.querySelectorAll('.home-category-chip');
+  homeCategoryChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      const targetId = chip.dataset.homeTarget;
+      const target = document.getElementById(targetId);
+      if (!target) return;
+
+      homeCategoryChips.forEach(item => item.classList.toggle('active', item === chip));
+      const section = target.closest('.row-section, .catalog-section') || target;
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
 
   // Favorites
   const favGrid = document.getElementById('favGrid');
