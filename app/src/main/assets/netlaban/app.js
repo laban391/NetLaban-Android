@@ -1126,7 +1126,6 @@
           selectedMovie.mediaType === 'movie');
 
       if (isCatalogueTitle) {
-        addContinueItem(selectedMovie, 0);
         videoPlayer.classList.add('hidden');
         nexStreamFrame.classList.remove('hidden');
 
@@ -1161,8 +1160,6 @@
           'This title has no supported playback source. Return to the catalogue and choose a movie or series.';
         return;
       }
-
-      addContinueItem(selectedMovie, 0);
       videoPlayer.classList.remove('hidden');
 
       const streamUrl =
@@ -1202,8 +1199,8 @@
       };
     } catch (error) {
       console.error('[NetLaban] Watch Now failed:', error);
-      playerStatus.textContent =
-        'Playback could not start. Please go back, reopen the title, and try again.';
+      const reason = error && error.message ? String(error.message) : 'Unknown playback error';
+      playerStatus.textContent = 'Playback setup error: ' + reason.slice(0, 160);
     }
   });
 
