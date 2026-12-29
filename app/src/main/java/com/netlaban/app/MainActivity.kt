@@ -33,6 +33,8 @@ class MainActivity : Activity() {
     private lateinit var rootLayout: LinearLayout
     private lateinit var topBar: LinearLayout
     @Volatile private var pipEligible = false
+    @Volatile private var playerViewVisible = false
+    private var exitDialog: AlertDialog? = null
     private var customFullscreenView: View? = null
     private var customFullscreenCallback: WebChromeClient.CustomViewCallback? = null
     private var previousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -112,6 +114,11 @@ class MainActivity : Activity() {
     }
 
     private inner class NetLabanBridge {
+        @JavascriptInterface
+        fun setPlayerViewVisible(visible: Boolean) {
+            playerViewVisible = visible
+        }
+
         @JavascriptInterface
         fun setPipEligible(active: Boolean) {
             pipEligible = active
@@ -457,22 +464,25 @@ class MainActivity : Activity() {
 
     private fun handleBackPress() {
         if (!::webView.isInitialized) {
-            finish()
+            showExitConfirmation()
             return
         }
-        webView.evaluateJavascript(
-            "window.netlabanHandleAndroidBack ? window.netlabanHandleAndroidBack() : false"
-        ) { result ->
-            if (isFinishing || isDestroyed) return@evaluateJavascript
-            if (result == "true") return@evaluateJavascript
-            // The web app owns its internal navigation. At the Home screen, Back must
-            // always show the native exit confirmation instead of traversing WebView history.
+
+        // Do not wait for an asynchronous WebView response at the Home screen.
+        // The native Activity owns the exit decision.
+        if (playerViewVisible) {
+            webView.evaluateJavascript(
+                "window.netlabanHandleAndroidBack ? window.netlabanHandleAndroidBack() : false",
+                null
+            )
+        } else {
             showExitConfirmation()
         }
     }
 
     private fun showExitConfirmation() {
-        AlertDialog.Builder(this)
+        if (isFinishing || isDestroyed || exitDialog?.isShowing == true) return
+        exitDialog = AlertDialog.Builder(this)
             .setTitle("Exit NetLaban?")
             .setMessage("Your Continue Watching progress is saved. Are you sure you want to leave the app?")
             .setPositiveButton("STAY IN APP") { dialog, _ -> dialog.dismiss() }
@@ -480,8 +490,10 @@ class MainActivity : Activity() {
                 dialog.dismiss()
                 finish()
             }
+            .setOnDismissListener { exitDialog = null }
             .setCancelable(true)
-            .show()
+            .create()
+        exitDialog?.show()
     }
 
     override fun onDestroy() {
