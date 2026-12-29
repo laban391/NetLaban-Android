@@ -284,7 +284,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
   import {
     getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence, createUserWithEmailAndPassword,
-    signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup,
+    signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signInWithCredential,
     sendEmailVerification, sendPasswordResetEmail, signOut, updateProfile,
     verifyBeforeUpdateEmail, reload
   } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
@@ -321,6 +321,7 @@
     },
     login: async (email,password) => (await signInWithEmailAndPassword(auth,email,password)).user,
     googleLogin: async () => (await signInWithPopup(auth,googleProvider)).user,
+    googleLoginWithIdToken: async idToken => (await signInWithCredential(auth,GoogleAuthProvider.credential(idToken))).user,
     sendVerification: async () => { if(auth.currentUser) await sendEmailVerification(auth.currentUser); },
     refreshUser: async () => { if(auth.currentUser) await reload(auth.currentUser); return auth.currentUser; },
     resetPassword: email => sendPasswordResetEmail(auth,email),
