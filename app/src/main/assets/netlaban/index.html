@@ -243,6 +243,15 @@
     <div class="player-wrap">
     <button id="playerFullscreenExit" class="player-fullscreen-exit" type="button" aria-label="Exit full-screen landscape viewing">✕ Exit</button>
     <video id="videoPlayer" controls playsinline webkit-playsinline preload="metadata" poster="" aria-label="Full movie player"></video>
+    <iframe
+      id="nexStreamFrame"
+      class="nexstream-frame hidden"
+      title="Third-party movie player"
+      allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+      referrerpolicy="no-referrer"
+      frameborder="0"
+      allowfullscreen>
+    </iframe>
   </div>
   <div class="persistent-progress-track"><div id="persistentProgress" class="persistent-progress-fill"></div></div>
   <div class="persistent-mini-controls">
