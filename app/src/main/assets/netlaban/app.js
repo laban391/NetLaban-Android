@@ -1101,105 +1101,110 @@
   }
 
   watchNowBtn.addEventListener('click', () => {
-    if (!currentMovie) return;
-    // Stop any still-pending TMDB detail/trailer response from replacing the selected provider.
-    ++playerActionVersion;
-    // Start in the app's normal portrait layout. Landscape is reserved for
-    // the explicit Full screen action, which calls setPlayerFullscreen(true).
-    setPlayerFullscreen(false);
-    clearPlayerSource();
+    // Give immediate feedback before touching the player. This also makes
+    // silent early exits visible instead of leaving the old status on screen.
+    playerStatus.textContent = 'Starting playback…';
 
-    if (
-      currentMovie.source === 'tmdb' &&
-      currentMovie.id &&
-      (currentMovie.mediaType === 'tv' ||
-        currentMovie.mediaType === 'movie')
-    ) {
-      // The user explicitly started this title. Save it immediately so Continue
-      // Watching is populated even when the provider iframe loads slowly.
-      addContinueItem(currentMovie, 0);
-      videoPlayer.classList.add('hidden');
-      nexStreamFrame.classList.remove('hidden');
-
-      const mediaId = encodeURIComponent(
-        String(currentMovie.id)
-      );
-
-      const embedPath =
-        currentMovie.mediaType === 'tv'
-          ? `tv/${mediaId}/${selectedSeasonNumber}/${selectedEpisodeNumber}`
-          : `movie/${mediaId}`;
-
-      // Use the documented Codespecters embed route and required API key.
-      // The iframe's allow="autoplay" grants permission, but the provider/browser
-      // may still require a tap on its own Play control.
-      const requestedSrc =
-        `https://api.codespecters.com/embed/${embedPath}?apikey=${encodeURIComponent(NEXSTREAM_API_KEY)}&autoplay=1`;
-
-      playerStatus.textContent =
-        currentMovie.mediaType === 'tv'
-          ? `Connecting to NexStream season ${selectedSeasonNumber}, episode ${selectedEpisodeNumber}… If the provider is slow, give it a moment.`
-          : 'Connecting to NexStream… If the provider is slow, give it a moment.';
-
-      nexStreamActive = true;
-      nexStreamFrame.src = requestedSrc;
-
-      nexStreamLoadTimer = setTimeout(() => {
-        if (nexStreamActive) {
-          playerStatus.textContent =
-            'Codespecters has not confirmed playback. Check that the API key allows this site and that the title is available, then try the player Play control.';
-        }
-      }, 25000);
-
+    const selectedMovie = currentMovie;
+    if (!selectedMovie) {
+      playerStatus.textContent = 'No movie is selected. Go back and open a title again.';
       return;
     }
 
-    if (
-      currentMovie.source !== 'mux' ||
-      !currentMovie.playbackId
-    ) return;
+    try {
+      ++playerActionVersion;
+      setPlayerFullscreen(false);
+      clearPlayerSource();
 
-    // Save only after a valid playable source has been confirmed.
-    addContinueItem(currentMovie, 0);
-    videoPlayer.classList.remove('hidden');
+      // TMDB catalogue items are playable through the configured embed route.
+      // Do not require the optional "source" field: older saved catalogue
+      // entries may contain the ID and media type but omit that field.
+      const isCatalogueTitle =
+        selectedMovie.source !== 'mux' &&
+        Boolean(selectedMovie.id) &&
+        (selectedMovie.mediaType === 'tv' ||
+          selectedMovie.mediaType === 'movie');
 
-    const streamUrl =
-      `https://stream.mux.com/${encodeURIComponent(currentMovie.playbackId)}.m3u8`;
+      if (isCatalogueTitle) {
+        addContinueItem(selectedMovie, 0);
+        videoPlayer.classList.add('hidden');
+        nexStreamFrame.classList.remove('hidden');
 
-    playerStatus.textContent = 'Loading your video…';
+        const mediaId = encodeURIComponent(String(selectedMovie.id));
+        const embedPath =
+          selectedMovie.mediaType === 'tv'
+            ? `tv/${mediaId}/${selectedSeasonNumber}/${selectedEpisodeNumber}`
+            : `movie/${mediaId}`;
 
-    if (window.Hls && window.Hls.isSupported()) {
-      muxHls = new window.Hls({ enableWorker: true });
-      muxHls.loadSource(streamUrl);
-      muxHls.attachMedia(videoPlayer);
+        const requestedSrc =
+          `https://api.codespecters.com/embed/${embedPath}?apikey=${encodeURIComponent(NEXSTREAM_API_KEY)}&autoplay=1`;
 
-      muxHls.on(window.Hls.Events.MANIFEST_PARSED, () => {
         playerStatus.textContent =
-          'Video is ready. Press play to watch.';
-      });
+          selectedMovie.mediaType === 'tv'
+            ? `Connecting to Codespecters — season ${selectedSeasonNumber}, episode ${selectedEpisodeNumber}…`
+            : 'Connecting to Codespecters…';
 
-      muxHls.on(window.Hls.Events.ERROR, (_event, data) => {
-        if (data && data.fatal) {
-          playerStatus.textContent =
-            'Video playback failed. Check that the Mux asset is ready and publicly playable.';
-        }
-      });
-    } else if (
-      videoPlayer.canPlayType('application/vnd.apple.mpegurl')
-    ) {
-      videoPlayer.src = streamUrl;
+        nexStreamActive = true;
+        nexStreamFrame.src = requestedSrc;
+
+        nexStreamLoadTimer = setTimeout(() => {
+          if (nexStreamActive) {
+            playerStatus.textContent =
+              'The provider has not confirmed playback. Check title availability and provider access, then use the Play control if it appears.';
+          }
+        }, 25000);
+        return;
+      }
+
+      if (selectedMovie.source !== 'mux' || !selectedMovie.playbackId) {
+        playerStatus.textContent =
+          'This title has no supported playback source. Return to the catalogue and choose a movie or series.';
+        return;
+      }
+
+      addContinueItem(selectedMovie, 0);
+      videoPlayer.classList.remove('hidden');
+
+      const streamUrl =
+        `https://stream.mux.com/${encodeURIComponent(selectedMovie.playbackId)}.m3u8`;
+
+      playerStatus.textContent = 'Loading your video…';
+
+      if (window.Hls && window.Hls.isSupported()) {
+        muxHls = new window.Hls({ enableWorker: true });
+        muxHls.loadSource(streamUrl);
+        muxHls.attachMedia(videoPlayer);
+
+        muxHls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+          playerStatus.textContent = 'Video is ready. Press play to watch.';
+        });
+
+        muxHls.on(window.Hls.Events.ERROR, (_event, data) => {
+          if (data && data.fatal) {
+            playerStatus.textContent =
+              'Video playback failed. Check that the Mux asset is ready and publicly playable.';
+          }
+        });
+      } else if (
+        videoPlayer.canPlayType('application/vnd.apple.mpegurl')
+      ) {
+        videoPlayer.src = streamUrl;
+        playerStatus.textContent = 'Video is ready. Press play to watch.';
+      } else {
+        playerStatus.textContent =
+          'This browser does not support HLS playback.';
+        return;
+      }
+
+      videoPlayer.onerror = () => {
+        playerStatus.textContent =
+          'Video playback failed. Check the Mux asset and playback ID.';
+      };
+    } catch (error) {
+      console.error('[NetLaban] Watch Now failed:', error);
       playerStatus.textContent =
-        'Video is ready. Press play to watch.';
-    } else {
-      playerStatus.textContent =
-        'This browser does not support HLS playback.';
-      return;
+        'Playback could not start. Please go back, reopen the title, and try again.';
     }
-
-    videoPlayer.onerror = () => {
-      playerStatus.textContent =
-        'Video playback failed. Check the Mux asset and playback ID.';
-    };
   });
 
   favBtn.onclick = () => {
