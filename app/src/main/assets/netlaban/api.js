@@ -29,7 +29,8 @@ const API = (() => {
   }
   async function list(path, page=1, params={}) {
     const data = await request(path,{...params,page});
-    return {results:(data.results||[]).map(normalize).filter(m=>m.poster),page:data.page||page,totalPages:data.total_pages||1,totalResults:data.total_results||0};
+    const inferredType = path.includes('/tv') ? 'tv' : 'movie';
+    return {results:(data.results||[]).map(item => normalize({...item,media_type:item.media_type || inferredType})).filter(m=>m.poster),page:data.page||page,totalPages:data.total_pages||1,totalResults:data.total_results||0};
   }
   async function getHomeRows() {
     const [trending,topRated,upcoming,african,tv,documentaries] = await Promise.all([
@@ -48,6 +49,26 @@ const API = (() => {
   }
   async function discover(page=1,genreId='') {
     return list('/discover/movie',page,{sort_by:'popularity.desc',include_adult:false,with_genres:genreId});
+  }
+
+  async function discoverCategory(category='trending',page=1) {
+    switch (category) {
+      case 'movies':
+        return list('/discover/movie',page,{sort_by:'popularity.desc',include_adult:false});
+      case 'series':
+        return list('/discover/tv',page,{sort_by:'popularity.desc',include_adult:false});
+      case 'top-rated':
+        return list('/movie/top_rated',page);
+      case 'upcoming':
+        return list('/movie/upcoming',page);
+      case 'african':
+        return list('/discover/movie',page,{sort_by:'popularity.desc',include_adult:false,with_origin_country:'NG|ZA|KE|GH|EG'});
+      case 'documentaries':
+        return list('/discover/movie',page,{sort_by:'popularity.desc',include_adult:false,with_genres:99});
+      case 'trending':
+      default:
+        return list('/trending/all/week',page);
+    }
   }
 
 
@@ -93,5 +114,5 @@ const API = (() => {
     }));
   }
 
-  return {getHomeRows,search,discover,getDetails,getSimilar,getSeasonEpisodes,genres};
+  return {getHomeRows,search,discover,discoverCategory,getDetails,getSimilar,getSeasonEpisodes,genres};
 })();
