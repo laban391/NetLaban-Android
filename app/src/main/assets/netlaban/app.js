@@ -163,24 +163,14 @@
   })();
 
   function showView(name) {
-    const wasPlayerVisible = views.player.classList.contains('active');
-    if (wasPlayerVisible && name !== 'player' && currentMovie) {
-      setPersistentPlayerMode('mini');
-    } else if (name === 'player') {
-      setPersistentPlayerMode('full');
-    }
-    Object.entries(views).forEach(([key, element]) => {
-      element.classList.toggle('active', key === name);
-    });
-    navBtns.forEach(button =>
-      button.classList.toggle('active', button.dataset.route === name)
-    );
-    window.scrollTo(0, 0);
+    const wasPlayerVisible=views.player.classList.contains('active');
+    if(wasPlayerVisible&&name!=='player'&&currentMovie)setPersistentPlayerMode('mini');
+    else if(name==='player')setPersistentPlayerMode('full');
+    Object.entries(views).forEach(([key,element])=>element.classList.toggle('active',key===name));
+    navBtns.forEach(button=>button.classList.toggle('active',button.dataset.route===name));
+    window.scrollTo(0,0);
   }
-
-  navBtns.forEach(button => {
-    button.onclick = () => showView(button.dataset.route);
-  });
+  navBtns.forEach(button=>{button.onclick=()=>showView(button.dataset.route);});
 
   // Toast messages
   let toastTimer;
@@ -745,82 +735,258 @@
   let selectedSeasonNumber = 1;
   let selectedEpisodeNumber = 1;
 
-  // The persistent player is created once in the document and never moved.
-  const persistentPlayer = document.getElementById('persistentPlayer');
-  const playerSlot = document.getElementById('playerSlot');
-  const persistentMiniTitle = document.getElementById('persistentMiniTitle');
-  const persistentMiniSubtitle = document.getElementById('persistentMiniSubtitle');
-  const persistentProgress = document.getElementById('persistentProgress');
-  const persistentPlayPause = document.getElementById('persistentPlayPause');
-  const persistentClose = document.getElementById('persistentClose');
-  let playerIsMinimized = false;
-  let miniDrag = null;
-  let miniPosition = null;
+  function handleAppReturn() {
+    if (
+      !nexStreamActive ||
+      !currentMovie ||
+      !nexStreamFrame.src ||
+      nexStreamFrame.src === 'about:blank'
+    ) return;
 
-  function syncPersistentPlayerFullPosition() {
-    if (!persistentPlayer || !playerSlot || !persistentPlayer.classList.contains('mode-full')) return;
-    const rect = playerSlot.getBoundingClientRect();
-    Object.assign(persistentPlayer.style, {
-      left: rect.left + 'px',
-      top: rect.top + 'px',
-      width: rect.width + 'px',
-      height: rect.height + 'px'
+    if (returnedFromExternalPage) {
+      playerStatus.textContent =
+        'Welcome back. Your NexStream player is still connected; use its play button if playback paused.';
+      returnedFromExternalPage = false;
+    }
+
+    try {
+      nexStreamFrame.contentWindow &&
+        nexStreamFrame.contentWindow.focus();
+    } catch (_) {
+      // Cross-origin focus may be restricted.
+    }
+  }
+
+  // One persistent player node; media elements are never reparented.
+  const persistentPlayer=document.getElementById('persistentPlayer'),playerSlot=document.getElementById('playerSlot');
+  const persistentMiniTitle=document.getElementById('persistentMiniTitle'),persistentMiniSubtitle=document.getElementById('persistentMiniSubtitle');
+  const persistentProgress=document.getElementById('persistentProgress'),persistentPlayPause=document.getElementById('persistentPlayPause'),persistentClose=document.getElementById('persistentClose');
+  let playerIsMinimized=false,miniDrag=null,miniPosition=null;
+  function syncPersistentPlayerFullPosition(){if(!persistentPlayer.classList.contains('mode-full'))return;const r=playerSlot.getBoundingClientRect();Object.assign(persistentPlayer.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});}
+  function clampPersistentPosition(left,top){const r=persistentPlayer.getBoundingClientRect();return{left:Math.max(8,Math.min(left,innerWidth-r.width-8)),top:Math.max(8,Math.min(top,innerHeight-r.height-8))};}
+  function setPersistentPlayerMode(mode){
+    if(!currentMovie)return;persistentPlayer.classList.remove('player-hidden');
+    if(mode==='mini'){persistentPlayer.classList.remove('mode-full');persistentPlayer.classList.add('mode-mini');playerIsMinimized=true;persistentMiniTitle.textContent=currentMovie.title||'Now playing';persistentMiniSubtitle.textContent=currentMovie.mediaType==='tv'?'Series · Continue watching':'Movie · Continue watching';persistentPlayer.style.left='';persistentPlayer.style.top='';persistentPlayer.style.width='';persistentPlayer.style.height='';if(miniPosition){const p=clampPersistentPosition(miniPosition.left,miniPosition.top);persistentPlayer.style.left=p.left+'px';persistentPlayer.style.top=p.top+'px';}}
+    else{persistentPlayer.classList.remove('mode-mini');persistentPlayer.classList.add('mode-full');playerIsMinimized=false;persistentPlayer.style.left='';persistentPlayer.style.top='';persistentPlayer.style.width='';persistentPlayer.style.height='';requestAnimationFrame(syncPersistentPlayerFullPosition);}
+  }
+  function closePlayer(){if(reviewChannel){reviewChannel();reviewChannel=null;}clearPlayerSource();persistentPlayer.classList.remove('mode-mini','mode-full');persistentPlayer.classList.add('player-hidden');playerIsMinimized=false;miniPosition=null;showView('home');}
+  persistentPlayer.classList.remove('player-hidden');persistentPlayer.classList.add('mode-full');requestAnimationFrame(syncPersistentPlayerFullPosition);
+  window.addEventListener('resize',()=>{if(playerIsMinimized){const p=clampPersistentPosition(miniPosition?.left??innerWidth-persistentPlayer.offsetWidth-12,miniPosition?.top??innerHeight-persistentPlayer.offsetHeight-92);miniPosition=p;persistentPlayer.style.left=p.left+'px';persistentPlayer.style.top=p.top+'px';}else syncPersistentPlayerFullPosition();});
+  window.addEventListener('scroll',syncPersistentPlayerFullPosition,true);
+  persistentPlayPause.addEventListener('click',e=>{e.stopPropagation();if(nexStreamActive){showView('player');return;}if(videoPlayer.paused)videoPlayer.play().catch(()=>{});else videoPlayer.pause();});
+  persistentClose.addEventListener('click',e=>{e.stopPropagation();closePlayer();});
+  function beginPersistentDrag(e){if(!playerIsMinimized||e.button>0||e.target.closest('button'))return;const r=persistentPlayer.getBoundingClientRect();miniDrag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};persistentPlayer.setPointerCapture?.(e.pointerId);e.preventDefault();}
+  function movePersistentDrag(e){if(!miniDrag||e.pointerId!==miniDrag.id)return;const dx=e.clientX-miniDrag.x,dy=e.clientY-miniDrag.y;if(!miniDrag.moved&&Math.hypot(dx,dy)>6)miniDrag.moved=true;if(miniDrag.moved){const p=clampPersistentPosition(miniDrag.left+dx,miniDrag.top+dy);miniPosition=p;persistentPlayer.style.left=p.left+'px';persistentPlayer.style.top=p.top+'px';}}
+  function endPersistentDrag(e){if(!miniDrag||e.pointerId!==miniDrag.id)return;const dragged=miniDrag.moved;miniDrag=null;if(!dragged)showView('player');}
+  persistentPlayer.addEventListener('pointerdown',beginPersistentDrag);persistentPlayer.addEventListener('pointermove',movePersistentDrag);persistentPlayer.addEventListener('pointerup',endPersistentDrag);persistentPlayer.addEventListener('pointercancel',endPersistentDrag);
+  videoPlayer.addEventListener('play',()=>{persistentPlayPause.textContent='Ⅱ';persistentPlayPause.setAttribute('aria-label','Pause playback');if(currentMovie)addContinueItem(currentMovie,0);});
+  videoPlayer.addEventListener('pause',()=>{persistentPlayPause.textContent='▶';persistentPlayPause.setAttribute('aria-label','Resume playback');});
+  videoPlayer.addEventListener('timeupdate',()=>{const d=videoPlayer.duration,p=Number.isFinite(d)&&d>0?videoPlayer.currentTime/d*100:0;persistentProgress.style.width=Math.max(0,Math.min(100,p))+'%';if(!currentMovie||!Number.isFinite(d)||d<=0)return;const n=Math.round(p),k=String(currentMovie.id)+':'+(currentMovie.mediaType||'movie'),item=continueItems.find(x=>String(x.id)+':'+(x.mediaType||'movie')===k);if(item&&Math.abs((item.progress||0)-n)>=2){item.progress=n;item.updatedAt=Date.now();saveContinueItems();renderContinueWatching();}});
+  window.netlabanHandleAndroidBack=()=>{if(currentMovie&&views.player.classList.contains('active')){showView('home');return true;}return false;};
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && nexStreamActive) {
+      returnedFromExternalPage = true;
+    } else if (!document.hidden) {
+      handleAppReturn();
+    }
+  });
+
+  window.addEventListener('focus', handleAppReturn);
+  window.addEventListener('pageshow', handleAppReturn);
+
+  nexStreamFrame.addEventListener('load', () => {
+    // The title was saved on the explicit Watch Now action. Do not reset its
+    // progress here: iframe load is not proof of playback progress. 
+    if (!nexStreamActive) return;
+
+    if (nexStreamLoadTimer) {
+      clearTimeout(nexStreamLoadTimer);
+    }
+
+    playerStatus.textContent =
+      'NexStream player loaded. If an advertisement opens, return to NetLaban; playback may resume in the player.';
+  });
+
+  function clearPlayerSource() {
+    nexStreamActive = false;
+    returnedFromExternalPage = false;
+
+    if (nexStreamLoadTimer) {
+      clearTimeout(nexStreamLoadTimer);
+      nexStreamLoadTimer = null;
+    }
+
+    videoPlayer.pause();
+    nexStreamFrame.src = 'about:blank';
+    nexStreamFrame.classList.add('hidden');
+    trailerFrame.src = 'about:blank';
+    trailerFrame.classList.add('hidden');
+
+    if (muxHls) {
+      muxHls.destroy();
+      muxHls = null;
+    }
+
+    videoPlayer.removeAttribute('src');
+    videoPlayer.load();
+  }
+
+
+  async function loadSimilarTitles(movie) {
+    similarTitles.innerHTML = '<p class="catalog-note">Finding similar titles…</p>';
+    try {
+      const data = await API.getSimilar(movie);
+      similarTitles.innerHTML = '';
+      if (!data.results.length) {
+        similarTitles.innerHTML = '<p class="catalog-note">No similar titles found yet.</p>';
+        return;
+      }
+      data.results.slice(0, 12).forEach(item => similarTitles.appendChild(makePosterCard(item)));
+    } catch (_) {
+      similarTitles.innerHTML = '<p class="catalog-note">Similar titles could not be loaded.</p>';
+    }
+  }
+
+  async function loadSeasonEpisodes(seasonNumber) {
+    if (!currentMovie || currentMovie.mediaType !== 'tv') return;
+    selectedSeasonNumber = Number(seasonNumber);
+    selectedEpisodeNumber = 1;
+    seasonSelect.value = String(selectedSeasonNumber);
+    watchNowBtn.textContent = `▶ Play S${selectedSeasonNumber} E1`;
+    seriesEpisodeStatus.textContent = `Loading season ${selectedSeasonNumber} episodes…`;
+    episodeList.innerHTML = '';
+    try {
+      const episodes = await API.getSeasonEpisodes(currentMovie.id, selectedSeasonNumber);
+      if (!currentMovie || currentMovie.mediaType !== 'tv') return;
+      episodeList.innerHTML = '';
+      if (!episodes.length) {
+        seriesEpisodeStatus.textContent = 'No episode list is available for this season.';
+        return;
+      }
+      seriesEpisodeStatus.textContent = `${episodes.length} episode${episodes.length === 1 ? '' : 's'} in season ${selectedSeasonNumber}.`;
+      episodes.forEach(ep => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'episode-card' + (ep.episodeNumber === selectedEpisodeNumber ? ' active' : '');
+        const title = document.createElement('strong');
+        title.textContent = `E${ep.episodeNumber}. ${ep.title}`;
+        const description = document.createElement('span');
+        description.textContent = ep.overview || 'Episode description unavailable.';
+        button.append(title, description);
+        button.onclick = () => {
+          selectedEpisodeNumber = ep.episodeNumber;
+          episodeList.querySelectorAll('.episode-card').forEach(el => el.classList.toggle('active', el === button));
+          watchNowBtn.textContent = `▶ Play S${selectedSeasonNumber} E${selectedEpisodeNumber}`;
+          playerStatus.textContent = `Selected season ${selectedSeasonNumber}, episode ${selectedEpisodeNumber}. Press play to open the episode.`;
+        };
+        episodeList.appendChild(button);
+      });
+    } catch (error) {
+      seriesEpisodeStatus.textContent = 'Could not load this season. Check your connection and try again.';
+    }
+  }
+
+  seasonSelect.addEventListener('change', () => loadSeasonEpisodes(seasonSelect.value));
+
+  async function loadReviews(movie) {
+    const token=++reviewLoadToken;
+    if(reviewChannel) { reviewChannel(); reviewChannel=null; }
+    reviewList.innerHTML=''; reviewStatus.textContent='Loading community comments…';
+    try {
+      const posts=await firebase.getReviews(movie.id,movie.mediaType);
+      if(token!==reviewLoadToken) return;
+      renderReviews(posts);
+      reviewStatus.textContent=posts.length?`${posts.length} community post${posts.length===1?'':'s'}.`:'Be the first to share a review.';
+      reviewChannel=firebase.watchReviews(movie.id,movie.mediaType,updated=>{
+        if(token!==reviewLoadToken) return;
+        renderReviews(updated);
+        reviewStatus.textContent=updated.length?`${updated.length} community post${updated.length===1?'':'s'}.`:'Be the first to share a review.';
+      },()=>{reviewStatus.textContent='Could not refresh community comments.';});
+    } catch(error) { reviewStatus.textContent='Community chat could not load. Check Firebase Firestore setup.'; }
+  }
+
+  function renderReviews(posts) {
+    reviewList.innerHTML = '';
+    const roots = posts.filter(post => !post.parent_id);
+    const replies = posts.filter(post => post.parent_id);
+    if (!roots.length) {
+      reviewList.innerHTML = '<p class="catalog-note">No comments yet.</p>';
+      return;
+    }
+    roots.forEach(post => {
+      const card = document.createElement('article');
+      card.className = 'review-card';
+      const heading = document.createElement('div');
+      heading.className = 'review-heading';
+      const author = document.createElement('strong');
+      author.textContent = post.user_name || 'NetLaban viewer';
+      const date = document.createElement('time');
+      date.textContent = (post.created_at?.toDate ? post.created_at.toDate() : new Date(post.created_at || Date.now())).toLocaleString();
+      heading.append(author, date);
+      const body = document.createElement('p');
+      body.textContent = post.body;
+      card.append(heading, body);
+      replies.filter(reply => reply.parent_id === post.id).forEach(reply => {
+        const replyEl = document.createElement('div');
+        replyEl.className = 'review-reply';
+        const replyAuthor = document.createElement('strong');
+        replyAuthor.textContent = reply.user_name || 'Viewer';
+        const replyBody = document.createElement('p');
+        replyBody.textContent = reply.body;
+        replyEl.append(replyAuthor, replyBody);
+        card.appendChild(replyEl);
+      });
+      const replyBtn = document.createElement('button');
+      replyBtn.type = 'button';
+      replyBtn.className = 'reply-toggle';
+      replyBtn.textContent = '↳ Reply';
+      replyBtn.onclick = () => {
+        if (card.querySelector('.reply-form')) return;
+        const form = document.createElement('form');
+        form.className = 'reply-form';
+        const input = document.createElement('textarea');
+        input.rows = 2;
+        input.maxLength = 1200;
+        input.placeholder = 'Write a reply…';
+        input.required = true;
+        const send = document.createElement('button');
+        send.className = 'action-btn';
+        send.type = 'submit';
+        send.textContent = 'Send reply';
+        form.append(input, send);
+        form.onsubmit = event => submitReview(event, input.value, post.id);
+        card.appendChild(form);
+        input.focus();
+      };
+      card.appendChild(replyBtn);
+      reviewList.appendChild(card);
     });
   }
 
-  function clampPersistentPosition(left, top) {
-    const rect = persistentPlayer.getBoundingClientRect();
-    return {
-      left: Math.max(8, Math.min(left, window.innerWidth - rect.width - 8)),
-      top: Math.max(8, Math.min(top, window.innerHeight - rect.height - 8))
-    };
+  async function submitReview(event, body, parentId=null) {
+    event.preventDefault();
+    const content=String(body||'').trim(); if(!content||!currentMovie) return;
+    const user=firebaseUser;
+    if(!user) { showToast('Please log in to post.'); return; }
+    const button=event.submitter||reviewSubmit; if(button) button.disabled=true;
+    try {
+      await firebase.addReview({
+        movie_id:String(currentMovie.id), media_type:currentMovie.mediaType,
+        movie_title:currentMovie.title, user_id:user.uid,
+        user_name:user.displayName||currentProfile?.name||'NetLaban viewer',
+        body:content, parent_id:parentId||null
+      });
+      if(!parentId) reviewText.value='';
+      showToast(parentId?'Reply posted':'Comment posted');
+    } catch(error) { showToast(error.message||'Could not post. Check Firestore rules.'); }
+    finally { if(button) button.disabled=false; }
   }
 
-  function setPersistentPlayerMode(mode) {
-    if (!currentMovie || !persistentPlayer) return;
-    if (mode === 'mini') {
-      persistentPlayer.classList.remove('mode-full');
-      persistentPlayer.classList.add('mode-mini');
-      playerIsMinimized = true;
-      persistentMiniTitle.textContent = currentMovie.title || 'Now playing';
-      persistentMiniSubtitle.textContent = currentMovie.mediaType === 'tv' ? 'Series · Continue watching' : 'Movie · Continue watching';
-      persistentPlayer.style.left = '';
-      persistentPlayer.style.top = '';
-      persistentPlayer.style.width = '';
-      persistentPlayer.style.height = '';
-      if (miniPosition) {
-        const p = clampPersistentPosition(miniPosition.left, miniPosition.top);
-        persistentPlayer.style.left = p.left + 'px';
-        persistentPlayer.style.top = p.top + 'px';
-      }
-    } else {
-      persistentPlayer.classList.remove('mode-mini');
-      persistentPlayer.classList.add('mode-full');
-      playerIsMinimized = false;
-      persistentPlayer.style.left = '';
-      persistentPlayer.style.top = '';
-      persistentPlayer.style.width = '';
-      persistentPlayer.style.height = '';
-      requestAnimationFrame(syncPersistentPlayerFullPosition);
-    }
-  }
+  reviewForm.addEventListener('submit', event => submitReview(event, reviewText.value));
 
-  function closePlayer() {
-    if (reviewChannel) { reviewChannel(); reviewChannel = null; }
-    clearPlayerSource();
-    persistentPlayer.classList.remove('mode-mini', 'mode-full');
-    persistentPlayer.classList.add('player-hidden');
-    playerIsMinimized = false;
-    miniPosition = null;
-    showView('home');
-  }
-
-  persistentPlayer.classList.remove('player-hidden');
-  persistentPlayer.classList.add('mode-full');
-  window.addEventListener('resize', () => {
-    if (playerIsMinimized) {
-      setPersistentPlayerMode('full');
-    }
+  async function openMovie(movie) {
+    if(playerIsMinimized)setPersistentPlayerMode('full');
     persistentPlayer.classList.remove('player-hidden');
     currentMovie = movie;
     selectedSeasonNumber = 1;
@@ -830,7 +996,6 @@
     episodeList.innerHTML = '';
     similarTitles.innerHTML = '';
     clearPlayerSource();
-    setPersistentPlayerMode('full');
 
     videoPlayer.classList.add('hidden');
     nexStreamFrame.classList.add('hidden');
@@ -1097,11 +1262,7 @@
     renderFavorites();
   };
 
-  backBtn.onclick = () => {
-    if (reviewChannel) { reviewChannel(); reviewChannel = null; }
-    if (currentMovie) showView('home');
-    else showView('home');
-  };
+  backBtn.onclick=()=>{if(reviewChannel){reviewChannel();reviewChannel=null;}showView('home');};
 
   // Initialize
   loadHome();
