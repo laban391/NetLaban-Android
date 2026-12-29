@@ -323,17 +323,7 @@
   }
 
   async function loadHome() {
-    [
-      'row-trending',
-      'row-toprated',
-      'row-upcoming',
-      'row-african',
-      'row-tv',
-      'row-documentaries'
-    ].forEach(id => renderSkeletons(id));
-
     const rows = await API.getHomeRows();
-    renderRow('row-trending', rows.trending);
     const seen = new Set();
     heroPool = [ ...(rows.trending || []), ...(rows.topRated || []), ...(rows.upcoming || []), ...(rows.tv || []), ...(rows.documentaries || []) ]
       .filter(movie => {
@@ -355,11 +345,6 @@
       showHeroTitle(next, heroIndex + 1);
       if (heroTimer) { clearInterval(heroTimer); heroTimer = setInterval(() => showHeroTitle(pickNextUnshownHero(), heroIndex + 1), 4600); }
     }, {passive:true});
-    renderRow('row-toprated', rows.topRated);
-    renderRow('row-upcoming', rows.upcoming);
-    renderRow('row-african', rows.african);
-    renderRow('row-tv', rows.tv);
-    renderRow('row-documentaries', rows.documentaries);
   }
 
   // Search
