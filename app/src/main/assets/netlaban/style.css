@@ -1595,3 +1595,29 @@ body.player-minimized .mini-player-drag-handle{
   height:100%!important;
   border-radius:11px!important;
 }
+
+
+/* Persistent single-node player: never reparent its video or provider iframe. */
+#view-player #playerSlot{width:100%;aspect-ratio:16/9;min-height:0;position:relative;display:block}
+#persistentPlayer{position:fixed;z-index:1000;overflow:visible;display:block;box-sizing:border-box}
+#persistentPlayer.player-hidden{display:none!important}
+#persistentPlayer.mode-full{position:fixed;z-index:30;overflow:visible}
+#persistentPlayer.mode-mini{position:fixed;z-index:1000;width:min(244px,68vw);height:auto;left:auto;right:12px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom));border:1px solid rgba(255,255,255,.28);border-radius:13px;background:#080a12;box-shadow:0 10px 32px rgba(0,0,0,.65);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#persistentPlayer .player-wrap{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:16/9!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#000!important}
+#persistentPlayer .player-wrap video,#persistentPlayer .player-wrap iframe{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;border:0!important;object-fit:contain!important;background:#000!important}
+#persistentPlayer.mode-mini .player-wrap{aspect-ratio:16/9!important}
+#persistentPlayer.mode-mini .player-fullscreen-exit{display:none!important}
+.persistent-progress-track{height:3px;background:rgba(255,255,255,.18);width:100%;overflow:hidden}
+.persistent-progress-fill{height:100%;width:0;background:#ff8a24;transition:width .12s linear}
+.persistent-mini-controls{display:none;min-height:48px;align-items:center;gap:8px;padding:6px 8px;background:#10131e;color:#fff}
+#persistentPlayer.mode-mini .persistent-mini-controls{display:flex}
+.persistent-mini-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px;pointer-events:none}
+.persistent-mini-copy strong{font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.persistent-mini-copy small{font-size:10px;color:#aab0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.persistent-mini-controls button{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:#ff8a24;color:#101010;font-size:17px;font-weight:800;touch-action:manipulation}
+#persistentClose{background:#292d39;color:#fff;font-size:22px}
+#persistentPlayer.mode-mini .persistent-progress-track{height:3px}
+#persistentPlayer.mode-mini .player-wrap iframe{pointer-events:auto}
+#persistentPlayer.mode-full .persistent-progress-track,#persistentPlayer.mode-full .persistent-mini-controls{display:none}
+#persistentPlayer.mode-mini{cursor:grab}
+#persistentPlayer.mode-mini:active{cursor:grabbing}
