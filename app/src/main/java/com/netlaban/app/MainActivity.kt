@@ -40,7 +40,6 @@ class MainActivity : Activity() {
     private var previousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     private var customPreviousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     private var playerFullscreenActive = false
-    private var androidBackCallback: android.window.OnBackInvokedCallback? = null
     private val observedResourceHosts =
         java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
@@ -350,18 +349,6 @@ class MainActivity : Activity() {
         )
         setContentView(rootLayout)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // Give NetLaban's exit/navigation handler priority over WebView's
-            // own Back handling so the Activity cannot close unexpectedly.
-            androidBackCallback = android.window.OnBackInvokedCallback {
-                handleBackPress()
-            }
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY,
-                androidBackCallback!!
-            )
-        }
-
         webView.settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
         webView.loadUrl("https://laban391.github.io/NetLaban-Android/")
     }
@@ -494,16 +481,6 @@ class MainActivity : Activity() {
             .setCancelable(true)
             .create()
         exitDialog?.show()
-    }
-
-    override fun onDestroy() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            androidBackCallback?.let {
-                onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it)
-            }
-            androidBackCallback = null
-        }
-        super.onDestroy()
     }
 
     @Deprecated("Deprecated in Android API")
