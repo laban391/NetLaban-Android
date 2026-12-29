@@ -1436,6 +1436,13 @@
   };
   playerSurface?.addEventListener('pointerdown',showAdjustmentLayer,{passive:true});
   playerSurface?.addEventListener('touchstart',showAdjustmentLayer,{passive:true});
+  const playerModeObserver=new MutationObserver(()=>{
+    const player=document.getElementById('persistentPlayer');
+    if(player?.classList.contains('mode-full')&&!player.classList.contains('player-hidden'))showAdjustmentLayer();
+    else if(player?.classList.contains('mode-mini')){clearTimeout(adjustmentLayerTimer);adjustmentLayer?.classList.remove('is-visible');}
+  });
+  const playerElement=document.getElementById('persistentPlayer');
+  if(playerElement){playerModeObserver.observe(playerElement,{attributes:true,attributeFilter:['class']});if(playerElement.classList.contains('mode-full')&&!playerElement.classList.contains('player-hidden'))showAdjustmentLayer();}
 
   // Side controls stay as small icons and expand only while being used.
   const adjustmentPairs=[
