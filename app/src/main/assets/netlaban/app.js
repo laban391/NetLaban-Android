@@ -446,49 +446,23 @@
     }
   }
 
-  // Worldwide catalogue
+  // Unified category catalogue with infinite scrolling.
   const catalogGrid = document.getElementById('catalogGrid');
   const catalogStatus = document.getElementById('catalogStatus');
-  const genreFilters = document.getElementById('genreFilters');
+  const homeCategoryChips = document.querySelectorAll('.home-category-chip');
 
+  let activeCategory = 'trending';
   let catalogPage = 1;
   let catalogTotalPages = 1;
-  let activeGenre = '';
-
-  function buildGenreFilters() {
-    const allGenres = [
-      { id: '', name: 'All movies' },
-      ...API.genres
-    ];
-
-    allGenres.forEach(genre => {
-      const button = document.createElement('button');
-      button.className =
-        'genre-chip' + (genre.id === '' ? ' active' : '');
-      button.textContent = genre.name;
-      button.dataset.genre = genre.id;
-
-      button.onclick = () => {
-        activeGenre = String(genre.id);
-        catalogPage = 1;
-
-        genreFilters.querySelectorAll('.genre-chip').forEach(item => {
-          item.classList.toggle('active', item === button);
-        });
-
-        loadCatalogue(false);
-      };
-
-      genreFilters.appendChild(button);
-    });
-  }
-
   let catalogLoading = false;
+  let catalogRequestToken = 0;
 
   async function loadCatalogue(append = true) {
     if (catalogLoading || (append && catalogPage > catalogTotalPages)) return;
+    const requestToken = catalogRequestToken;
+    const requestedPage = append ? catalogPage : 1;
     catalogLoading = true;
-    catalogStatus.textContent = 'Loading more movies…';
+    catalogStatus.textContent = append ? 'Loading more titles…' : 'Loading titles…';
 
     if (!append) {
       catalogGrid.innerHTML = '';
@@ -497,33 +471,53 @@
     }
 
     try {
-      const requestedPage = catalogPage;
-      const data = await API.discover(requestedPage, activeGenre);
-      catalogTotalPages = data.totalPages;
+      const data = await API.discoverCategory(activeCategory, requestedPage);
+      if (requestToken !== catalogRequestToken) return;
 
-      data.results.forEach(movie =>
-        catalogGrid.appendChild(makePosterCard(movie))
-      );
-
+      catalogTotalPages = data.totalPages || 1;
+      data.results.forEach(movie => catalogGrid.appendChild(makePosterCard(movie)));
       catalogPage = requestedPage + 1;
-      catalogStatus.textContent = catalogPage > catalogTotalPages
-        ? 'You have reached the end of the catalogue.'
-        : 'Scroll down to discover more movies.';
 
       if (!data.results.length || requestedPage >= catalogTotalPages) {
         catalogPage = catalogTotalPages + 1;
+        catalogStatus.textContent = 'You have reached the end of this category.';
+      } else {
+        catalogStatus.textContent = 'Scroll down to discover more.';
       }
     } catch (error) {
-      catalogStatus.textContent =
-        'Could not load movies. Scroll down to retry.';
+      if (requestToken === catalogRequestToken) {
+        catalogStatus.textContent = 'Could not load titles. Scroll down to retry.';
+      }
     } finally {
-      catalogLoading = false;
+      if (requestToken === catalogRequestToken) catalogLoading = false;
     }
   }
+
+  function selectCatalogueCategory(category, selectedChip) {
+    activeCategory = category;
+    catalogRequestToken++;
+    catalogLoading = false;
+    catalogPage = 1;
+    catalogTotalPages = 1;
+    homeCategoryChips.forEach(chip => {
+      const active = chip === selectedChip;
+      chip.classList.toggle('active', active);
+      chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    loadCatalogue(false);
+  }
+
+  homeCategoryChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      selectCatalogueCategory(chip.dataset.category || 'trending', chip);
+    });
+    chip.setAttribute('aria-pressed', chip.classList.contains('active') ? 'true' : 'false');
+  });
 
   let catalogueScrollTick = false;
   window.addEventListener('scroll', () => {
     if (catalogueScrollTick || catalogLoading || catalogPage > catalogTotalPages) return;
+    if (!document.getElementById('view-home')?.classList.contains('active')) return;
     catalogueScrollTick = true;
     window.requestAnimationFrame(() => {
       catalogueScrollTick = false;
@@ -533,22 +527,7 @@
     });
   }, { passive: true });
 
-  buildGenreFilters();
   loadCatalogue(false);
-
-  // Home collection chips navigate to their matching collection.
-  const homeCategoryChips = document.querySelectorAll('.home-category-chip');
-  homeCategoryChips.forEach(chip => {
-    chip.addEventListener('click', () => {
-      const targetId = chip.dataset.homeTarget;
-      const target = document.getElementById(targetId);
-      if (!target) return;
-
-      homeCategoryChips.forEach(item => item.classList.toggle('active', item === chip));
-      const section = target.closest('.row-section, .catalog-section') || target;
-      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  });
 
   // Favorites
   const favGrid = document.getElementById('favGrid');
