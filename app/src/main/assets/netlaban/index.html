@@ -7,7 +7,8 @@
   <title>NetLaban</title>
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">  <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/@jojin1709/iframe-shield/dist/iframe-shield.min.js"></script>\n</head>
+  <script src="https://cdn.jsdelivr.net/npm/@jojin1709/iframe-shield/dist/iframe-shield.min.js"></script>
+</head>
 <body class="auth-locked">
 
 <section id="view-auth" class="auth-view active">
@@ -318,7 +319,12 @@
   });
   window.NETLABAN_FIREBASE_READY.then(() => {
     const appScript = document.createElement("script");
-    appScript.src = "app.js";
+    appScript.src = "app.js?v=4c1ed6978c9297f26a1cc97f45cc366e597d2f71";
+    appScript.onerror = () => {
+      const status = document.getElementById("playerStatus");
+      if (status) status.textContent = "NetLaban could not load its app logic. Refresh the page and try again.";
+      console.error("[NetLaban] app.js failed to load");
+    };
     document.body.appendChild(appScript);
   }).catch(error => console.error("Firebase initialization failed", error));
 </script>
