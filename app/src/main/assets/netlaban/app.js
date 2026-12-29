@@ -1004,7 +1004,6 @@
           : 'Connecting to NexStream… If the provider is slow, give it a moment.';
 
       nexStreamActive = true;
-      setNativePipEligible(true);
       nexStreamFrame.src = requestedSrc;
 
       nexStreamLoadTimer = setTimeout(() => {
