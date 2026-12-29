@@ -696,14 +696,6 @@
   const reviewStatus = document.getElementById('reviewStatus');
   const reviewList = document.getElementById('reviewList');
 
-  // Always-on iframe protection. Only the player and TMDB hosts are trusted.
-  if (window.IframeShield &&
-      typeof window.IframeShield.allowDomain === 'function') {
-    window.IframeShield.allowDomain('api.codespecters.com');
-    window.IframeShield.allowDomain('image.tmdb.org');
-    window.IframeShield.allowDomain('api.themoviedb.org');
-  }
-
   const nexStreamFrame = document.createElement('iframe');
   nexStreamFrame.className = 'nexstream-frame hidden';
   nexStreamFrame.title = 'Third-party movie player';
@@ -711,7 +703,6 @@
     'autoplay; fullscreen; picture-in-picture; encrypted-media';
   nexStreamFrame.allowFullscreen = true;
   nexStreamFrame.loading = 'eager';
-  nexStreamFrame.referrerPolicy = 'no-referrer';
 
   playerWrap.appendChild(nexStreamFrame);
 
