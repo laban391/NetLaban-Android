@@ -26,6 +26,7 @@
   let currentProfile = null;
   let reviewChannel = null;
   let reviewLoadToken = 0;
+  function finishAuthStartup() { document.body.classList.remove("auth-pending"); }
 
   function setAuthMode(mode) {
     document.body.classList.add('auth-locked');
@@ -150,6 +151,7 @@
     try {
       firebase = await window.NETLABAN_FIREBASE_READY;
       firebase.onAuthStateChanged(user => {
+        finishAuthStartup();
         firebaseUser=user || null;
         if(user && (user.emailVerified || user.providerData.some(p=>p.providerId==='google.com'))) {
           enterApp({name:user.displayName||'',email:user.email||''});
@@ -160,7 +162,7 @@
           else { verificationView.classList.remove('active'); authView.classList.add('active'); }
         }
       });
-    } catch(error) { authMessage.textContent='Firebase could not load. Check your connection and Firebase setup.'; }
+    } catch(error) { finishAuthStartup(); authMessage.textContent='Firebase could not load. Check your connection and Firebase setup.'; }
   })();
 
   function showView(name) {
