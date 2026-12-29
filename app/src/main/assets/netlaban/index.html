@@ -199,10 +199,7 @@
 
 <section id="view-player" class="view">
   <button class="back-btn" id="backBtn">← Back</button>
-  <div class="player-wrap">
-    <button id="playerFullscreenExit" class="player-fullscreen-exit" type="button" aria-label="Exit full-screen landscape viewing">✕ Exit</button>
-    <video id="videoPlayer" controls playsinline webkit-playsinline preload="metadata" poster="" aria-label="Full movie player"></video>
-  </div>
+  <div id="playerSlot" aria-hidden="true"></div>
   <div class="player-links">
     <p id="playerStatus" class="catalog-note" role="status">Streaming playback will appear here when an authorized provider is connected.</p>
   </div>
@@ -242,16 +239,18 @@
   </div>
 </section>
 
-<aside id="miniPlayerOverlay" class="mini-player-overlay hidden" aria-label="Continue watching player">
-  <div id="miniPlayerMount" class="mini-player-mount"><div id="miniPlayerDragHandle" class="mini-player-drag-handle" aria-label="Drag mini-player"></div></div>
-  <div class="mini-player-divider" aria-hidden="true"></div>
-  <img id="miniPlayerThumb" class="mini-player-thumb" alt="">
-  <div class="mini-player-controls">
-    <span class="mini-player-copy"><strong id="miniPlayerTitle">Now playing</strong><small id="miniPlayerSubtitle">Continue watching</small></span>
-    <button id="expandMiniPlayer" type="button" aria-label="Continue movie">▶</button>
-    <button id="closeMiniPlayer" type="button" aria-label="Stop playback">×</button>
+<div id="persistentPlayer" class="mode-full" aria-label="Persistent movie player">
+    <div class="player-wrap">
+    <button id="playerFullscreenExit" class="player-fullscreen-exit" type="button" aria-label="Exit full-screen landscape viewing">✕ Exit</button>
+    <video id="videoPlayer" controls playsinline webkit-playsinline preload="metadata" poster="" aria-label="Full movie player"></video>
   </div>
-</aside>
+  <div class="persistent-progress-track"><div id="persistentProgress" class="persistent-progress-fill"></div></div>
+  <div class="persistent-mini-controls">
+    <span class="persistent-mini-copy"><strong id="persistentMiniTitle">Now playing</strong><small id="persistentMiniSubtitle">Continue watching</small></span>
+    <button id="persistentPlayPause" type="button" aria-label="Pause playback">Ⅱ</button>
+    <button id="persistentClose" type="button" aria-label="Close player">×</button>
+  </div>
+</div>
 <div id="continueModal" class="continue-modal hidden" role="dialog" aria-modal="true" aria-labelledby="continueModalTitle"><div class="continue-modal-panel"><div class="continue-modal-heading"><h2 id="continueModalTitle">Continue Watching</h2><button id="continueModalClose" type="button" aria-label="Close">×</button></div><div id="continueModalGrid" class="continue-modal-grid"></div></div></div>
 <div id="toast" class="toast hidden"></div>
 
