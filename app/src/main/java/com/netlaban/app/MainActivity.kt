@@ -458,7 +458,9 @@ class MainActivity : Activity() {
         ) { result ->
             if (isFinishing || isDestroyed) return@evaluateJavascript
             if (result == "true") return@evaluateJavascript
-            if (webView.canGoBack()) webView.goBack() else showExitConfirmation()
+            // The web app owns its internal navigation. At the Home screen, Back must
+            // always show the native exit confirmation instead of traversing WebView history.
+            showExitConfirmation()
         }
     }
 
