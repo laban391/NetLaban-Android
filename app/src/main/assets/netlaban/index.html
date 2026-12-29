@@ -63,7 +63,7 @@
 
 <section id="view-home" class="view active">
   <header class="hero-header"><div class="brand-row"><h1 class="logo"><span class="brand-mark">▶</span> Net<span>Laban</span></h1><span class="home-kicker">YOUR CINEMA, EVERYWHERE</span></div><button class="home-search-box" id="homeSearchOpen" type="button" aria-label="Open movie search"><span class="home-search-icon">⌕</span><span>Search movies, series, actors...</span><span class="home-search-shortcut">SEARCH</span></button></header>
-  <nav class="home-category-strip" aria-label="Browse catalogue categories">
+  <nav class="home-category-strip" aria-label="Browse all movie and TV categories">
     <button class="home-category-chip active" type="button" data-category="trending">Trending</button>
     <button class="home-category-chip" type="button" data-category="movies">Movies</button>
     <button class="home-category-chip" type="button" data-category="series">Series</button>
@@ -71,6 +71,29 @@
     <button class="home-category-chip" type="button" data-category="upcoming">Upcoming</button>
     <button class="home-category-chip" type="button" data-category="african">African Cinema</button>
     <button class="home-category-chip" type="button" data-category="documentaries">Documentaries</button>
+    <button class="home-category-chip" type="button" data-category="genre-action">Action</button>
+    <button class="home-category-chip" type="button" data-category="genre-adventure">Adventure</button>
+    <button class="home-category-chip" type="button" data-category="genre-animation">Animation / Cartoons</button>
+    <button class="home-category-chip" type="button" data-category="genre-comedy">Comedy</button>
+    <button class="home-category-chip" type="button" data-category="genre-crime">Crime</button>
+    <button class="home-category-chip" type="button" data-category="genre-drama">Drama</button>
+    <button class="home-category-chip" type="button" data-category="genre-family">Family</button>
+    <button class="home-category-chip" type="button" data-category="genre-fantasy">Fantasy</button>
+    <button class="home-category-chip" type="button" data-category="genre-horror">Horror</button>
+    <button class="home-category-chip" type="button" data-category="genre-mystery">Mystery</button>
+    <button class="home-category-chip" type="button" data-category="genre-romance">Romance</button>
+    <button class="home-category-chip" type="button" data-category="genre-scifi">Sci-Fi</button>
+    <button class="home-category-chip" type="button" data-category="genre-thriller">Thriller</button>
+    <button class="home-category-chip" type="button" data-category="genre-western">Western</button>
+    <button class="home-category-chip" type="button" data-category="genre-music">Music</button>
+    <button class="home-category-chip" type="button" data-category="genre-history">History</button>
+    <button class="home-category-chip" type="button" data-category="genre-war">War</button>
+    <button class="home-category-chip" type="button" data-category="genre-kids">Kids</button>
+    <button class="home-category-chip" type="button" data-category="genre-reality">Reality</button>
+    <button class="home-category-chip" type="button" data-category="genre-news">News</button>
+    <button class="home-category-chip" type="button" data-category="genre-talk">Talk Shows</button>
+    <button class="home-category-chip" type="button" data-category="genre-soap">Soap Operas</button>
+    <button class="home-category-chip" type="button" data-category="genre-documentary">Documentary Films</button>
   </nav>
   <section class="featured-hero" id="featuredHero">
     <div class="featured-shade"></div>
@@ -286,7 +309,7 @@
   });
   window.NETLABAN_FIREBASE_READY.then(() => {
     const appScript = document.createElement("script");
-    appScript.src = "app.js?v=unified-catalogue-20261229";
+    appScript.src = "app.js?v=worldwide-genres-grid-20261229";
     appScript.onerror = () => {
       const status = document.getElementById("playerStatus");
       if (status) status.textContent = "NetLaban could not load its app logic. Refresh the page and try again.";
