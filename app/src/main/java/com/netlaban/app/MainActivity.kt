@@ -464,10 +464,10 @@ class MainActivity : Activity() {
 
     private fun showExitConfirmation() {
         AlertDialog.Builder(this)
-            .setTitle("Leaving NetLaban?")
-            .setMessage("Your movie will keep playing if you stay in the app.")
-            .setPositiveButton("STAY") { dialog, _ -> dialog.dismiss() }
-            .setNegativeButton("EXIT APP") { dialog, _ ->
+            .setTitle("Exit NetLaban?")
+            .setMessage("Your Continue Watching progress is saved. Are you sure you want to leave the app?")
+            .setPositiveButton("STAY IN APP") { dialog, _ -> dialog.dismiss() }
+            .setNegativeButton("EXIT") { dialog, _ ->
                 dialog.dismiss()
                 finish()
             }
