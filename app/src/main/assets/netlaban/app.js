@@ -1420,6 +1420,23 @@
     });
   }
 
+  // Hide all adjustment icons while the movie is playing; briefly reveal them on player interaction.
+  const adjustmentLayer=document.querySelector('#persistentPlayer .player-adjustments');
+  const playerSurface=document.querySelector('#persistentPlayer .player-wrap');
+  let adjustmentLayerTimer=null;
+  const showAdjustmentLayer=()=>{
+    if(!adjustmentLayer||playerIsMinimized)return;
+    adjustmentLayer.classList.add('is-visible');
+    clearTimeout(adjustmentLayerTimer);
+    adjustmentLayerTimer=setTimeout(()=>{
+      adjustmentLayer.classList.remove('is-visible');
+      adjustmentLayer.querySelectorAll('.player-adjustment').forEach(p=>p.classList.remove('is-open'));
+      adjustmentLayer.querySelectorAll('.player-adjustment-toggle').forEach(b=>b.setAttribute('aria-expanded','false'));
+    },2600);
+  };
+  playerSurface?.addEventListener('pointerdown',showAdjustmentLayer,{passive:true});
+  playerSurface?.addEventListener('touchstart',showAdjustmentLayer,{passive:true});
+
   // Side controls stay as small icons and expand only while being used.
   const adjustmentPairs=[
     [document.getElementById('volumeAdjustment'),document.getElementById('volumeAdjustmentToggle'),volumeControl],
@@ -1437,6 +1454,7 @@
       hideTimer=setTimeout(close,2600);
     };
     toggle.addEventListener('click',()=>{
+      showAdjustmentLayer();
       const opening=!panel.classList.contains('is-open');
       adjustmentPairs.forEach(([other,otherToggle])=>{
         if(other!==panel&&other){other.classList.remove('is-open');otherToggle?.setAttribute('aria-expanded','false');}
@@ -1448,6 +1466,7 @@
     });
     if(slider){
       ['input','pointerdown','touchstart'].forEach(evt=>slider.addEventListener(evt,()=>{
+        showAdjustmentLayer();
         clearTimeout(hideTimer);
         panel.classList.add('is-open');
         toggle.setAttribute('aria-expanded','true');
