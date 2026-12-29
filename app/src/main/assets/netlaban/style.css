@@ -1921,7 +1921,8 @@ body.player-fullscreen #persistentPlayer.mode-full .player-wrap {
   overflow:hidden !important;
 }
 body.player-fullscreen #persistentPlayer.mode-full iframe {
-  transform:scale(1.28) !important;
+  /* Keep the provider's bottom playback toolbar inside the visible crop. */
+  transform:scale(1.12) translateY(3.5%) !important;
   transform-origin:center center !important;
   border-radius:18px !important;
 }
