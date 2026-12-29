@@ -9,6 +9,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.media.AudioManager
 import android.util.Log
 import android.util.Rational
 import android.view.Gravity
@@ -114,6 +115,32 @@ class MainActivity : Activity() {
     }
 
     private inner class NetLabanBridge {
+        @JavascriptInterface
+        fun getMusicVolume(): Int {
+            val audio=getSystemService(AUDIO_SERVICE) as AudioManager
+            return audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        }
+        @JavascriptInterface
+        fun getMusicVolumeMax(): Int {
+            val audio=getSystemService(AUDIO_SERVICE) as AudioManager
+            return audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        }
+        @JavascriptInterface
+        fun setMusicVolume(percent: Int) {
+            runOnUiThread {
+                val audio=getSystemService(AUDIO_SERVICE) as AudioManager
+                val max=audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC,(percent.coerceIn(0,100)*max/100f).toInt(),0)
+            }
+        }
+        @JavascriptInterface
+        fun setScreenBrightness(level: Float) {
+            runOnUiThread {
+                val attributes=window.attributes
+                attributes.screenBrightness=level.coerceIn(0.05f,1f)
+                window.attributes=attributes
+            }
+        }
         @JavascriptInterface
         fun setPlayerViewVisible(visible: Boolean) {
             playerViewVisible = visible
