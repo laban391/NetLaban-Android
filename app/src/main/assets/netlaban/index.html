@@ -63,14 +63,14 @@
 
 <section id="view-home" class="view active">
   <header class="hero-header"><div class="brand-row"><h1 class="logo"><span class="brand-mark">▶</span> Net<span>Laban</span></h1><span class="home-kicker">YOUR CINEMA, EVERYWHERE</span></div><button class="home-search-box" id="homeSearchOpen" type="button" aria-label="Open movie search"><span class="home-search-icon">⌕</span><span>Search movies, series, actors...</span><span class="home-search-shortcut">SEARCH</span></button></header>
-  <nav class="home-category-strip" aria-label="Browse collections">
-    <button class="home-category-chip active" type="button" data-home-target="row-trending">Trending</button>
-    <button class="home-category-chip" type="button" data-home-target="catalogGrid">Movies</button>
-    <button class="home-category-chip" type="button" data-home-target="row-tv">Series</button>
-    <button class="home-category-chip" type="button" data-home-target="row-toprated">Top Rated</button>
-    <button class="home-category-chip" type="button" data-home-target="row-upcoming">Upcoming</button>
-    <button class="home-category-chip" type="button" data-home-target="row-african">African Cinema</button>
-    <button class="home-category-chip" type="button" data-home-target="row-documentaries">Documentaries</button>
+  <nav class="home-category-strip" aria-label="Browse catalogue categories">
+    <button class="home-category-chip active" type="button" data-category="trending">Trending</button>
+    <button class="home-category-chip" type="button" data-category="movies">Movies</button>
+    <button class="home-category-chip" type="button" data-category="series">Series</button>
+    <button class="home-category-chip" type="button" data-category="top-rated">Top Rated</button>
+    <button class="home-category-chip" type="button" data-category="upcoming">Upcoming</button>
+    <button class="home-category-chip" type="button" data-category="african">African Cinema</button>
+    <button class="home-category-chip" type="button" data-category="documentaries">Documentaries</button>
   </nav>
   <section class="featured-hero" id="featuredHero">
     <div class="featured-shade"></div>
@@ -81,41 +81,9 @@
     <div class="continue-heading"><h2>Continue Watching</h2><button id="continueSeeAll" class="continue-see-all" type="button">See All ›</button></div>
     <div id="continueWatchingList" class="continue-list" aria-label="Continue watching titles"></div>
   </section>
-  <div class="row-section">
-    <h2 class="row-title">🔥 Trending Rankings</h2>
-    <div class="row-scroll" id="row-trending"></div>
-  </div>
-  
-  <div class="row-section">
-    <h2 class="row-title">🌍 African Cinema</h2>
-    <div class="row-scroll" id="row-african"></div>
-  </div>
-
-  <div class="row-section">
-    <h2 class="row-title">📺 Trending Series</h2>
-    <div class="row-scroll" id="row-tv"></div>
-  </div>
-
-  <div class="row-section">
-    <h2 class="row-title">🎥 Documentaries</h2>
-    <div class="row-scroll" id="row-documentaries"></div>
-  </div>
-
-  <div class="row-section">
-    <h2 class="row-title">🏆 Top Rated</h2>
-    <div class="row-scroll" id="row-toprated"></div>
-  </div>
-  
-  <div class="row-section">
-    <h2 class="row-title">🎬 Coming Soon</h2>
-    <div class="row-scroll" id="row-upcoming"></div>
-  </div>
-  <section class="catalog-section">
-    <h2 class="row-title">🌍 Explore the movie world</h2>
-    <p class="catalog-note">Explore worldwide movies and series by genre. More titles load as you scroll. Movie information comes from TMDB; a title is playable only when an authorised video source is connected.</p>
-    <div id="genreFilters" class="genre-filters"></div>
+  <section class="catalog-section" aria-label="Movie and series catalogue">
     <div id="catalogGrid" class="grid"></div>
-    <p id="catalogStatus" class="catalog-note">Loading catalogue…</p>
+    <p id="catalogStatus" class="catalog-note" role="status">Loading titles…</p>
   </section>
 </section>
 
