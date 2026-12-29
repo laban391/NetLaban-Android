@@ -770,7 +770,7 @@
     else{persistentPlayer.classList.remove('mode-mini');persistentPlayer.classList.add('mode-full');playerIsMinimized=false;persistentPlayer.style.left='';persistentPlayer.style.top='';persistentPlayer.style.width='';persistentPlayer.style.height='';requestAnimationFrame(syncPersistentPlayerFullPosition);}
   }
   function closePlayer(){if(reviewChannel){reviewChannel();reviewChannel=null;}clearPlayerSource();persistentPlayer.classList.remove('mode-mini','mode-full');persistentPlayer.classList.add('player-hidden');playerIsMinimized=false;miniPosition=null;showView('home');}
-  persistentPlayer.classList.remove('player-hidden');persistentPlayer.classList.add('mode-full');requestAnimationFrame(syncPersistentPlayerFullPosition);
+  persistentPlayer.classList.add('player-hidden');persistentPlayer.classList.add('mode-full');
   window.addEventListener('resize',()=>{if(playerIsMinimized){const p=clampPersistentPosition(miniPosition?.left??innerWidth-persistentPlayer.offsetWidth-12,miniPosition?.top??innerHeight-persistentPlayer.offsetHeight-92);miniPosition=p;persistentPlayer.style.left=p.left+'px';persistentPlayer.style.top=p.top+'px';}else syncPersistentPlayerFullPosition();});
   window.addEventListener('scroll',syncPersistentPlayerFullPosition,true);
   persistentPlayPause.addEventListener('click',e=>{e.stopPropagation();if(nexStreamActive){showView('player');return;}if(videoPlayer.paused)videoPlayer.play().catch(()=>{});else videoPlayer.pause();});
