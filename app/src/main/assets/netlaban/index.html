@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a0a0a">
   <title>NetLaban</title>
   <link rel="icon" type="image/png" href="icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">  <link rel="stylesheet" href="style.css?v=glass-controls-20261229">
+  <link rel="preconnect" href="https://fonts.googleapis.com">  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">  <link rel="stylesheet" href="style.css?v=watchlist-player-controls-20261229">
   <script src="https://cdn.jsdelivr.net/npm/@jojin1709/iframe-shield/dist/iframe-shield.min.js"></script>
 </head>
 <body class="auth-locked">
@@ -57,7 +57,7 @@
 <nav class="bottom-nav">
   <button class="nav-btn active" data-route="home"><span class="icon">🏠</span><span>Home</span></button>
   <button class="nav-btn" data-route="search"><span class="icon">⌕</span><span>Search</span></button>
-  <button class="nav-btn" data-route="favorites"><span class="icon">❤️</span><span>Favorites</span></button>
+  <button class="nav-btn" data-route="watchlist"><span class="icon">♡</span><span>Watchlist</span></button>
   <button class="nav-btn" data-route="profile"><span class="icon">👤</span><span>Profile</span></button>
 </nav>
 
@@ -131,10 +131,14 @@
 
 
 
-<section id="view-favorites" class="view">
-  <header class="search-header"><h2>❤️ Your Favorites</h2></header>
+<section id="view-watchlist" class="view">
+  <header class="profile-header">
+    <p class="eyebrow">YOUR SAVED TITLES</p>
+    <h1>My Watchlist</h1>
+    <p>Movies and series you want to watch later.</p>
+  </header>
   <div id="favGrid" class="grid"></div>
-  <p id="favEmpty" class="empty-msg">No favorites yet</p>
+  <p id="favEmpty" class="empty-msg">Your Watchlist is empty. Add movies and series using the Watchlist button.</p>
 </section>
 
 <section id="view-profile" class="view">
@@ -254,6 +258,10 @@
       frameborder="0"
       allowfullscreen>
     </iframe>
+    <div class="player-adjustments" aria-label="Playback adjustments">
+      <label class="player-adjustment"><span>Volume <b id="playerVolumeValue">50%</b></span><input id="playerVolume" type="range" min="0" max="100" value="50" aria-label="Media volume"></label>
+      <label class="player-adjustment"><span>Brightness <b id="playerBrightnessValue">65%</b></span><input id="playerBrightness" type="range" min="5" max="100" value="65" aria-label="Screen brightness"></label>
+    </div>
   </div>
   <div class="persistent-progress-track"><div id="persistentProgress" class="persistent-progress-fill"></div></div>
   <div class="persistent-mini-controls">
@@ -320,7 +328,7 @@
   });
   window.NETLABAN_FIREBASE_READY.then(() => {
     const appScript = document.createElement("script");
-    appScript.src = "app.js?v=category-dropdown-20261229";
+    appScript.src = "app.js?v=watchlist-player-controls-20261229";
     appScript.onerror = () => {
       const status = document.getElementById("playerStatus");
       if (status) status.textContent = "NetLaban could not load its app logic. Refresh the page and try again.";
