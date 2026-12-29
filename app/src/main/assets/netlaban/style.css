@@ -1259,23 +1259,29 @@ body.player-minimized .player-wrap.mini-player-floating{pointer-events:auto!impo
 @media(max-width:380px){.mini-player-overlay{width:244px!important;right:8px!important}.continue-card{flex-basis:268px}}
 
 
-/* === Worldwide category grid: wrapped rows, no horizontal scrolling === */
-.home-category-strip{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
-  padding:10px 14px 14px;margin:0;
+/* === Compact worldwide category dropdown === */
+.home-category-picker{
+  display:flex;align-items:center;gap:12px;
+  margin:0;padding:8px 16px 12px;
   background:linear-gradient(180deg,rgba(7,9,15,.92),rgba(7,9,15,.45));
 }
-.home-category-chip{
-  min-width:0;min-height:38px;padding:8px 5px;border:1px solid rgba(255,255,255,.08);
-  border-radius:12px;background:rgba(20,23,32,.78);color:#aeb4c2;
-  font:600 .67rem 'Plus Jakarta Sans',sans-serif;white-space:normal;line-height:1.15;
-  text-align:center;overflow-wrap:anywhere;
-  transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;
+.home-category-picker label{
+  flex:0 0 auto;color:#aeb4c2;font:600 .76rem 'Plus Jakarta Sans',sans-serif;
 }
-.home-category-chip.active{
-  color:#fff;border-color:transparent;
-  background:linear-gradient(135deg,#ff9a00,#ff4b12);
-  box-shadow:0 4px 15px rgba(255,103,0,.25);
+.category-select-wrap{position:relative;flex:1;min-width:0}
+#homeCategorySelect{
+  display:block;width:100%;min-height:42px;appearance:none;-webkit-appearance:none;
+  padding:0 42px 0 14px;border:1px solid rgba(255,255,255,.13);
+  border-radius:12px;outline:none;
+  background:linear-gradient(135deg,rgba(28,34,52,.96),rgba(16,20,34,.96));
+  color:#fff;font:600 .82rem 'Plus Jakarta Sans',sans-serif;
+  box-shadow:0 5px 18px rgba(0,0,0,.18);
+}
+#homeCategorySelect:focus{border-color:rgba(255,145,40,.75);box-shadow:0 0 0 3px rgba(255,125,25,.12)}
+#homeCategorySelect option,#homeCategorySelect optgroup{background:#111827;color:#fff}
+.category-select-arrow{
+  position:absolute;right:14px;top:50%;transform:translateY(-55%);
+  color:#ff9a36;font-size:1.25rem;pointer-events:none;
 }
 .hero-header{padding-top:calc(8px + env(safe-area-inset-top))}
 .brand-row{min-height:38px}
