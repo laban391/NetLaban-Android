@@ -700,20 +700,9 @@
   if (window.IframeShield &&
       typeof window.IframeShield.allowDomain === 'function') {
     window.IframeShield.allowDomain('api.codespecters.com');
-    window.IframeShield.allowDomain('youtube-nocookie.com');
-    window.IframeShield.allowDomain('player.vimeo.com');
     window.IframeShield.allowDomain('image.tmdb.org');
     window.IframeShield.allowDomain('api.themoviedb.org');
   }
-
-  const trailerFrame = document.createElement('iframe');
-  trailerFrame.className = 'trailer-preview-frame hidden';
-  trailerFrame.title = 'Official trailer preview';
-  trailerFrame.allow = 'autoplay; encrypted-media; picture-in-picture';
-  trailerFrame.allowFullscreen = true;
-  trailerFrame.loading = 'lazy';
-  trailerFrame.referrerPolicy = 'strict-origin-when-cross-origin';
-  playerWrap.appendChild(trailerFrame);
 
   const nexStreamFrame = document.createElement('iframe');
   nexStreamFrame.className = 'nexstream-frame hidden';
@@ -824,8 +813,6 @@
     videoPlayer.pause();
     nexStreamFrame.src = 'about:blank';
     nexStreamFrame.classList.add('hidden');
-    trailerFrame.src = 'about:blank';
-    trailerFrame.classList.add('hidden');
 
     if (muxHls) {
       muxHls.destroy();
@@ -1004,7 +991,6 @@
 
     videoPlayer.classList.add('hidden');
     nexStreamFrame.classList.add('hidden');
-    trailerFrame.classList.add('hidden');
     videoPlayer.onerror = null;
 
     detailTitle.textContent = movie.title;
@@ -1055,6 +1041,9 @@
 
     showView('player');
 
+    // TMDB titles start directly in the Codespecters player when selected.
+    if (isNexStreamEligible) watchNowBtn.click();
+
     if (movie.source !== 'mux') {
       try {
         const details = await API.getDetails(movie);
@@ -1081,33 +1070,6 @@
           [details.tagline, details.desc]
             .filter(Boolean)
             .join('\n\n') || 'No description available.';
-
-        if (details.trailerKey) {
-          if (details.trailerProvider === 'youtube') {
-            const params = new URLSearchParams({
-              autoplay: '1',
-              mute: '0',
-              playsinline: '1',
-              controls: '0',
-              rel: '0',
-              modestbranding: '1',
-              iv_load_policy: '3',
-              disablekb: '1',
-              fs: '0'
-            });
-            trailerFrame.src =
-              `https://www.youtube-nocookie.com/embed/${encodeURIComponent(details.trailerKey)}?${params.toString()}`;
-          } else {
-            trailerFrame.src =
-              `https://player.vimeo.com/video/${encodeURIComponent(details.trailerKey)}?autoplay=1&muted=0&controls=0&title=0&byline=0&portrait=0&dnt=1`;
-          }
-          trailerFrame.classList.remove('hidden');
-          playerStatus.textContent =
-            'Playing trailer preview with audio requested. Player branding may still appear.';
-        } else {
-          playerStatus.textContent =
-            'No trailer preview is listed for this title. Select Watch Now to check full playback availability.';
-        }
 
         loadSimilarTitles(currentMovie);
         loadReviews(currentMovie);
