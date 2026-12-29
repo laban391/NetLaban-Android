@@ -696,12 +696,21 @@
   const reviewStatus = document.getElementById('reviewStatus');
   const reviewList = document.getElementById('reviewList');
 
+  // Match the known-working FreeStream embed configuration.
+  if (typeof window.IframeShield !== 'undefined') {
+    window.IframeShield.allowDomain('api.codespecters.com');
+    window.IframeShield.allowDomain('image.tmdb.org');
+    window.IframeShield.allowDomain('api.themoviedb.org');
+  }
+
   const nexStreamFrame = document.createElement('iframe');
   nexStreamFrame.className = 'nexstream-frame hidden';
   nexStreamFrame.title = 'Third-party movie player';
   nexStreamFrame.allow =
-    'autoplay; fullscreen; picture-in-picture; encrypted-media';
+    'autoplay; encrypted-media; fullscreen; picture-in-picture';
   nexStreamFrame.allowFullscreen = true;
+  nexStreamFrame.referrerPolicy = 'no-referrer';
+  nexStreamFrame.setAttribute('frameborder', '0');
   nexStreamFrame.loading = 'eager';
 
   playerWrap.appendChild(nexStreamFrame);
@@ -1132,7 +1141,7 @@
       // The iframe's allow="autoplay" grants permission, but the provider/browser
       // may still require a tap on its own Play control.
       const requestedSrc =
-        `https://api.codespecters.com/embed/${embedPath}?apikey=${encodeURIComponent(NEXSTREAM_API_KEY)}`;
+        `https://api.codespecters.com/embed/${embedPath}?apikey=${encodeURIComponent(NEXSTREAM_API_KEY)}&autoplay=1`;
 
       playerStatus.textContent =
         currentMovie.mediaType === 'tv'
