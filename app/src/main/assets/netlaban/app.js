@@ -138,7 +138,7 @@
     home: document.getElementById('view-home'),
     search: document.getElementById('view-search'),
     downloads: document.getElementById('view-downloads'),
-    favorites: document.getElementById('view-favorites'),
+    watchlist: document.getElementById('view-watchlist'),
     profile: document.getElementById('view-profile'),
     player: document.getElementById('view-player')
   };
@@ -164,6 +164,7 @@
   })();
 
   function showView(name) {
+    if(name==='watchlist')renderFavorites();
     const wasPlayerVisible=views.player.classList.contains('active');
     if(wasPlayerVisible&&name!=='player'&&currentMovie)setPersistentPlayerMode('mini');
     else if(name==='player')setPersistentPlayerMode('full');
@@ -191,12 +192,35 @@
     );
   };
 
+  function readWatchlist(){
+    try{return JSON.parse(localStorage.getItem('fs_watchlist')||localStorage.getItem('fs_favs')||'[]');}
+    catch(_){return [];}
+  }
+  function sameWatchlistItem(a,b){
+    return String(a?.id)===String(b?.id)&&(a?.mediaType||'movie')===(b?.mediaType||'movie');
+  }
+  function saveWatchlist(items){
+    localStorage.setItem('fs_watchlist',JSON.stringify(items));
+    localStorage.setItem('fs_favs',JSON.stringify(items));
+  }
+  function isInWatchlist(movie){return readWatchlist().some(item=>sameWatchlistItem(item,movie));}
+  function updateFeaturedWatchlistButton(movie){
+    const button=document.getElementById('featuredWatchlistBtn');
+    if(button){const saved=isInWatchlist(movie);button.textContent=saved?'✓ In Watchlist':'＋ Watchlist';button.classList.toggle('is-saved',saved);}
+  }
+  function updateDetailWatchlistButton(){
+    if(!currentMovie||!favBtn)return;
+    const saved=isInWatchlist(currentMovie);
+    favBtn.textContent=saved?'✓ Remove from Watchlist':'＋ Add to Watchlist';
+    favBtn.className=saved?'action-btn outline':'action-btn';
+  }
   function toggleFavorite(movie){
     if(!movie)return;
-    const index=favorites.findIndex(item=>String(item.id)===String(movie.id)&&item.mediaType===movie.mediaType);
-    if(index>=0)favorites.splice(index,1);else favorites.push(movie);
-    localStorage.setItem('fs_favs',JSON.stringify(favorites));renderFavorites();
-    window.showToast?.(index>=0?'Removed from favorites':'Added to favorites');
+    const items=readWatchlist(),index=items.findIndex(item=>sameWatchlistItem(item,movie));
+    if(index>=0)items.splice(index,1);else items.push({...movie});
+    saveWatchlist(items);renderFavorites();updateFeaturedWatchlistButton(movie);
+    if(currentMovie&&sameWatchlistItem(currentMovie,movie))updateDetailWatchlistButton();
+    window.showToast?.(index>=0?'Removed from Watchlist':'Added to Watchlist');
   }
 
   // Movie cards
@@ -303,6 +327,7 @@
       heroPlay.onclick = () => openMovie(movie);
       const watchlistButton=document.getElementById('featuredWatchlistBtn');
       if(watchlistButton)watchlistButton.onclick=()=>toggleFavorite(movie);
+      updateFeaturedWatchlistButton(movie);
       dots.forEach((dot, i) => {
         dot.classList.toggle('active', i === index % Math.max(1, dots.length));
       });
@@ -511,22 +536,20 @@
   const favEmpty = document.getElementById('favEmpty');
 
   function renderFavorites() {
-    const favorites = JSON.parse(
-      localStorage.getItem('fs_favs') || '[]'
-    );
-
-    favGrid.innerHTML = '';
-
-    if (!favorites.length) {
-      favEmpty.classList.remove('hidden');
-      return;
+    const items=readWatchlist();
+    favGrid.innerHTML='';
+    if(!items.length){
+      favEmpty.textContent='Your Watchlist is empty. Add movies and series using the Watchlist button.';
+      favEmpty.classList.remove('hidden');return;
     }
-
     favEmpty.classList.add('hidden');
-
-    favorites.forEach(movie =>
-      favGrid.appendChild(makePosterCard(movie))
-    );
+    items.forEach(movie=>{
+      const card=makePosterCard(movie);
+      const remove=document.createElement('button');
+      remove.type='button';remove.className='watchlist-remove';remove.textContent='Remove';
+      remove.addEventListener('click',event=>{event.stopPropagation();toggleFavorite(movie);});
+      card.appendChild(remove);favGrid.appendChild(card);
+    });
   }
 
   // Profile
@@ -1160,21 +1183,7 @@
     detailDesc.textContent =
       movie.desc || 'No description available.';
 
-    const favorites = JSON.parse(
-      localStorage.getItem('fs_favs') || '[]'
-    );
-
-    const isFavorite = favorites.some(
-      item => item.id === movie.id && item.source === movie.source
-    );
-
-    favBtn.textContent = isFavorite
-      ? '💔 Remove Favorite'
-      : '❤️ Add to Favorites';
-
-    favBtn.className = isFavorite
-      ? 'action-btn outline'
-      : 'action-btn';
+    updateDetailWatchlistButton();
 
     const isMuxPlayable =
       movie.source === 'mux' && Boolean(movie.playbackId);
@@ -1378,41 +1387,40 @@
     }
   });
 
-  favBtn.onclick = () => {
-    if (!currentMovie) return;
-
-    const favorites = JSON.parse(
-      localStorage.getItem('fs_favs') || '[]'
-    );
-
-    const index = favorites.findIndex(
-      item =>
-        item.id === currentMovie.id &&
-        item.source === currentMovie.source
-    );
-
-    if (index >= 0) {
-      favorites.splice(index, 1);
-      showToast('Removed from favorites');
-      favBtn.textContent = '❤️ Add to Favorites';
-      favBtn.className = 'action-btn';
-    } else {
-      favorites.push(currentMovie);
-      showToast('Added to favorites');
-      favBtn.textContent = '💔 Remove Favorite';
-      favBtn.className = 'action-btn outline';
-    }
-
-    localStorage.setItem(
-      'fs_favs',
-      JSON.stringify(favorites)
-    );
-
-    renderFavorites();
-  };
+  favBtn.onclick=()=>{if(currentMovie)toggleFavorite(currentMovie);};
 
   backBtn.onclick=()=>{if(reviewChannel){reviewChannel();reviewChannel=null;}showView('home');};
 
+  // Native player adjustments: system media volume and per-window screen brightness.
+  const volumeControl=document.getElementById('playerVolume');
+  const brightnessControl=document.getElementById('playerBrightness');
+  const volumeValue=document.getElementById('playerVolumeValue');
+  const brightnessValue=document.getElementById('playerBrightnessValue');
+  if(volumeControl){
+    try{
+      const v=window.NetLabanNative?.getMusicVolume?.(),m=window.NetLabanNative?.getMusicVolumeMax?.()||15;
+      if(Number.isFinite(v))volumeControl.value=String(Math.round(v/m*100));
+    }catch(_){}
+    const applyVolume=()=>{
+      const p=Number(volumeControl.value);
+      if(volumeValue)volumeValue.textContent=p+'%';
+      try{if(window.NetLabanNative?.setMusicVolume)window.NetLabanNative.setMusicVolume(p);else videoPlayer.volume=p/100;}
+      catch(_){videoPlayer.volume=p/100;}
+    };
+    volumeControl.addEventListener('input',applyVolume);
+    volumeControl.addEventListener('change',applyVolume);
+    if(volumeValue)volumeValue.textContent=volumeControl.value+'%';
+  }
+  if(brightnessControl){
+    brightnessControl.addEventListener('input',()=>{
+      const p=Number(brightnessControl.value);
+      if(brightnessValue)brightnessValue.textContent=p+'%';
+      try{if(window.NetLabanNative?.setScreenBrightness)window.NetLabanNative.setScreenBrightness(p/100);}
+      catch(_){}
+    });
+  }
+
   // Initialize
+  renderFavorites();
   loadHome();
 })();
