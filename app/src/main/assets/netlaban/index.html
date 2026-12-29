@@ -65,7 +65,7 @@
   <header class="hero-header"><div class="brand-row"><h1 class="logo"><span class="brand-mark">▶</span> Net<span>Laban</span></h1><span class="home-kicker">YOUR CINEMA, EVERYWHERE</span></div><button class="home-search-box" id="homeSearchOpen" type="button" aria-label="Open movie search"><span class="home-search-icon">⌕</span><span>Search movies, series, actors...</span><span class="home-search-shortcut">SEARCH</span></button></header>
   <nav class="home-category-strip" aria-label="Browse collections">
     <button class="home-category-chip active" type="button" data-home-target="row-trending">Trending</button>
-    <button class="home-category-chip" type="button" data-home-target="row-trending">Movies</button>
+    <button class="home-category-chip" type="button" data-home-target="catalogGrid">Movies</button>
     <button class="home-category-chip" type="button" data-home-target="row-tv">Series</button>
     <button class="home-category-chip" type="button" data-home-target="row-toprated">Top Rated</button>
     <button class="home-category-chip" type="button" data-home-target="row-upcoming">Upcoming</button>
@@ -116,7 +116,6 @@
     <div id="genreFilters" class="genre-filters"></div>
     <div id="catalogGrid" class="grid"></div>
     <p id="catalogStatus" class="catalog-note">Loading catalogue…</p>
-    <button id="loadMoreBtn" class="action-btn load-more">Load more movies</button>
   </section>
 </section>
 
@@ -319,7 +318,7 @@
   });
   window.NETLABAN_FIREBASE_READY.then(() => {
     const appScript = document.createElement("script");
-    appScript.src = "app.js?v=continue-watch-resume-20261229";
+    appScript.src = "app.js?v=home-categories-infinite-scroll-20261229";
     appScript.onerror = () => {
       const status = document.getElementById("playerStatus");
       if (status) status.textContent = "NetLaban could not load its app logic. Refresh the page and try again.";
