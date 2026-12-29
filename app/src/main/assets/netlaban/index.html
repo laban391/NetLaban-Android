@@ -63,38 +63,49 @@
 
 <section id="view-home" class="view active">
   <header class="hero-header"><div class="brand-row"><h1 class="logo"><span class="brand-mark">▶</span> Net<span>Laban</span></h1><span class="home-kicker">YOUR CINEMA, EVERYWHERE</span></div><button class="home-search-box" id="homeSearchOpen" type="button" aria-label="Open movie search"><span class="home-search-icon">⌕</span><span>Search movies, series, actors...</span><span class="home-search-shortcut">SEARCH</span></button></header>
-  <nav class="home-category-strip" aria-label="Browse all movie and TV categories">
-    <button class="home-category-chip active" type="button" data-category="trending">Trending</button>
-    <button class="home-category-chip" type="button" data-category="movies">Movies</button>
-    <button class="home-category-chip" type="button" data-category="series">Series</button>
-    <button class="home-category-chip" type="button" data-category="top-rated">Top Rated</button>
-    <button class="home-category-chip" type="button" data-category="upcoming">Upcoming</button>
-    <button class="home-category-chip" type="button" data-category="african">African Cinema</button>
-    <button class="home-category-chip" type="button" data-category="documentaries">Documentaries</button>
-    <button class="home-category-chip" type="button" data-category="genre-action">Action</button>
-    <button class="home-category-chip" type="button" data-category="genre-adventure">Adventure</button>
-    <button class="home-category-chip" type="button" data-category="genre-animation">Animation / Cartoons</button>
-    <button class="home-category-chip" type="button" data-category="genre-comedy">Comedy</button>
-    <button class="home-category-chip" type="button" data-category="genre-crime">Crime</button>
-    <button class="home-category-chip" type="button" data-category="genre-drama">Drama</button>
-    <button class="home-category-chip" type="button" data-category="genre-family">Family</button>
-    <button class="home-category-chip" type="button" data-category="genre-fantasy">Fantasy</button>
-    <button class="home-category-chip" type="button" data-category="genre-horror">Horror</button>
-    <button class="home-category-chip" type="button" data-category="genre-mystery">Mystery</button>
-    <button class="home-category-chip" type="button" data-category="genre-romance">Romance</button>
-    <button class="home-category-chip" type="button" data-category="genre-scifi">Sci-Fi</button>
-    <button class="home-category-chip" type="button" data-category="genre-thriller">Thriller</button>
-    <button class="home-category-chip" type="button" data-category="genre-western">Western</button>
-    <button class="home-category-chip" type="button" data-category="genre-music">Music</button>
-    <button class="home-category-chip" type="button" data-category="genre-history">History</button>
-    <button class="home-category-chip" type="button" data-category="genre-war">War</button>
-    <button class="home-category-chip" type="button" data-category="genre-kids">Kids</button>
-    <button class="home-category-chip" type="button" data-category="genre-reality">Reality</button>
-    <button class="home-category-chip" type="button" data-category="genre-news">News</button>
-    <button class="home-category-chip" type="button" data-category="genre-talk">Talk Shows</button>
-    <button class="home-category-chip" type="button" data-category="genre-soap">Soap Operas</button>
-    <button class="home-category-chip" type="button" data-category="genre-documentary">Documentary Films</button>
-  </nav>
+  <div class="home-category-picker">
+    <label for="homeCategorySelect">Browse category</label>
+    <div class="category-select-wrap">
+      <select id="homeCategorySelect" aria-label="Choose movie or TV category">
+        <optgroup label="Popular">
+          <option value="trending" selected>Trending</option>
+          <option value="movies">Movies</option>
+          <option value="series">Series</option>
+          <option value="top-rated">Top Rated</option>
+          <option value="upcoming">Upcoming</option>
+          <option value="african">African Cinema</option>
+          <option value="documentaries">Documentaries</option>
+        </optgroup>
+        <optgroup label="Genres">
+          <option value="genre-action">Action</option>
+          <option value="genre-adventure">Adventure</option>
+          <option value="genre-animation">Animation / Cartoons</option>
+          <option value="genre-comedy">Comedy</option>
+          <option value="genre-crime">Crime</option>
+          <option value="genre-drama">Drama</option>
+          <option value="genre-family">Family</option>
+          <option value="genre-fantasy">Fantasy</option>
+          <option value="genre-horror">Horror</option>
+          <option value="genre-mystery">Mystery</option>
+          <option value="genre-romance">Romance</option>
+          <option value="genre-scifi">Sci-Fi</option>
+          <option value="genre-thriller">Thriller</option>
+          <option value="genre-western">Western</option>
+          <option value="genre-music">Music</option>
+          <option value="genre-history">History</option>
+          <option value="genre-war">War</option>
+        </optgroup>
+        <optgroup label="TV categories">
+          <option value="genre-kids">Kids</option>
+          <option value="genre-reality">Reality</option>
+          <option value="genre-news">News</option>
+          <option value="genre-talk">Talk Shows</option>
+          <option value="genre-soap">Soap Operas</option>
+        </optgroup>
+      </select>
+      <span class="category-select-arrow" aria-hidden="true">⌄</span>
+    </div>
+  </div>
   <section class="featured-hero" id="featuredHero">
     <div class="featured-shade"></div>
     <div class="featured-copy"><p class="featured-eyebrow">NETLABAN PICKS</p><h2 id="featuredTitle">Discover your next favourite</h2><p id="featuredMeta">Movies · Series · Stories</p><p id="featuredDesc" class="hero-desc">Explore a world of movies and series, all in one place.</p><div class="featured-actions"><button id="featuredPlayBtn" class="featured-play" type="button">▶ Play Now</button><button id="featuredWatchlistBtn" class="featured-watchlist" type="button">＋ Watchlist</button></div></div>
@@ -309,7 +320,7 @@
   });
   window.NETLABAN_FIREBASE_READY.then(() => {
     const appScript = document.createElement("script");
-    appScript.src = "app.js?v=worldwide-genres-grid-20261229";
+    appScript.src = "app.js?v=category-dropdown-20261229";
     appScript.onerror = () => {
       const status = document.getElementById("playerStatus");
       if (status) status.textContent = "NetLaban could not load its app logic. Refresh the page and try again.";
