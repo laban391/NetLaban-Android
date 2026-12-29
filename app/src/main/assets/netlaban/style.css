@@ -1259,17 +1259,17 @@ body.player-minimized .player-wrap.mini-player-floating{pointer-events:auto!impo
 @media(max-width:380px){.mini-player-overlay{width:244px!important;right:8px!important}.continue-card{flex-basis:268px}}
 
 
-/* === Screenshot-matched NetLaban home layout === */
+/* === Worldwide category grid: wrapped rows, no horizontal scrolling === */
 .home-category-strip{
-  display:flex;gap:8px;align-items:center;overflow-x:auto;overscroll-behavior-x:contain;
-  padding:8px 16px 13px;margin:0;scrollbar-width:none;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  padding:10px 14px 14px;margin:0;
   background:linear-gradient(180deg,rgba(7,9,15,.92),rgba(7,9,15,.45));
 }
-.home-category-strip::-webkit-scrollbar{display:none}
 .home-category-chip{
-  flex:0 0 auto;padding:8px 13px;border:1px solid rgba(255,255,255,.08);
-  border-radius:999px;background:rgba(20,23,32,.78);color:#aeb4c2;
-  font:600 .68rem 'Plus Jakarta Sans',sans-serif;white-space:nowrap;
+  min-width:0;min-height:38px;padding:8px 5px;border:1px solid rgba(255,255,255,.08);
+  border-radius:12px;background:rgba(20,23,32,.78);color:#aeb4c2;
+  font:600 .67rem 'Plus Jakarta Sans',sans-serif;white-space:normal;line-height:1.15;
+  text-align:center;overflow-wrap:anywhere;
   transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;
 }
 .home-category-chip.active{
