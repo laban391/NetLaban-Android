@@ -730,6 +730,8 @@
     'nx_c37e0f54bcf98203abdab2d0f9edbdbe';
 
   let currentMovie = null;
+  // Invalidates pending catalogue/trailer requests when the viewer explicitly starts playback.
+  let playerActionVersion = 0;
   let muxHls = null;
   let nexStreamActive = false;
   let nexStreamLoadTimer = null;
@@ -988,6 +990,7 @@
   reviewForm.addEventListener('submit', event => submitReview(event, reviewText.value));
 
   async function openMovie(movie) {
+    const openMovieVersion = ++playerActionVersion;
     if(playerIsMinimized)setPersistentPlayerMode('full');
     persistentPlayer.classList.remove('player-hidden');
     currentMovie = movie;
@@ -1056,7 +1059,7 @@
       try {
         const details = await API.getDetails(movie);
 
-        if (!currentMovie || currentMovie.id !== movie.id) return;
+        if (openMovieVersion !== playerActionVersion || !currentMovie || currentMovie.id !== movie.id) return;
 
         currentMovie = { ...movie, ...details };
 
@@ -1124,6 +1127,7 @@
           seriesEpisodesSection.classList.add('hidden');
         }
       } catch (error) {
+        if (openMovieVersion !== playerActionVersion) return;
         detailMeta.textContent =
           `${movie.year || 'Release date unknown'} · ⭐ ${movie.rating || 'NR'} · ${movie.mediaType === 'tv' ? 'TV series' : 'Movie'} · Catalogue listing`;
         loadSimilarTitles(movie);
@@ -1134,6 +1138,8 @@
 
   watchNowBtn.addEventListener('click', () => {
     if (!currentMovie) return;
+    // Stop any still-pending TMDB detail/trailer response from replacing the selected provider.
+    ++playerActionVersion;
     // Start in the app's normal portrait layout. Landscape is reserved for
     // the explicit Full screen action, which calls setPlayerFullscreen(true).
     setPlayerFullscreen(false);
