@@ -163,26 +163,23 @@
   })();
 
   function showView(name) {
+    const wasPlayerVisible = views.player.classList.contains('active');
+    if (wasPlayerVisible && name !== 'player' && currentMovie) {
+      setPersistentPlayerMode('mini');
+    } else if (name === 'player') {
+      setPersistentPlayerMode('full');
+    }
     Object.entries(views).forEach(([key, element]) => {
       element.classList.toggle('active', key === name);
     });
-
     navBtns.forEach(button =>
       button.classList.toggle('active', button.dataset.route === name)
     );
-
     window.scrollTo(0, 0);
   }
 
   navBtns.forEach(button => {
-    button.onclick = () => {
-      if (views.player.classList.contains('active') && currentMovie) {
-        // Native Android PiP is the only floating-player mode in the app.
-        enterNativePictureInPicture();
-        return;
-      }
-      showView(button.dataset.route);
-    };
+    button.onclick = () => showView(button.dataset.route);
   });
 
   // Toast messages
@@ -748,520 +745,83 @@
   let selectedSeasonNumber = 1;
   let selectedEpisodeNumber = 1;
 
-  // Native Android Picture-in-Picture support. The bridge is absent in
-  // ordinary browsers, so normal web playback remains unaffected.
-  function setNativePipEligible(active) {
-    try {
-      if (window.NetLabanNative &&
-          typeof window.NetLabanNative.setPipEligible === 'function') {
-        window.NetLabanNative.setPipEligible(Boolean(active));
-      }
-    } catch (_) {}
-  }
-
-  function enterNativePictureInPicture() {
-    if (!currentMovie || !window.NetLabanNative ||
-        typeof window.NetLabanNative.enterPictureInPicture !== 'function') {
-      window.showToast?.('Native Picture-in-Picture is available while a movie is playing on Android.');
-      return false;
-    }
-    // Keep the original player and iframe in place. Android owns the PiP
-    // window, its positioning, resizing and system playback controls.
-    setNativePipEligible(true);
-    document.getElementById('miniPlayerOverlay')?.classList.add('hidden');
-    document.body.classList.add('pip-mode');
-    try {
-      window.NetLabanNative.enterPictureInPicture();
-      return true;
-    } catch (_) {
-      document.body.classList.remove('pip-mode');
-      return false;
-    }
-  }
-
-  videoPlayer.addEventListener('playing', () => setNativePipEligible(true));
-  videoPlayer.addEventListener('pause', () => {
-    if (!nexStreamActive) setNativePipEligible(false);
-  });
-  videoPlayer.addEventListener('ended', () => setNativePipEligible(false));
-
-  function handleAppReturn() {
-    if (
-      !nexStreamActive ||
-      !currentMovie ||
-      !nexStreamFrame.src ||
-      nexStreamFrame.src === 'about:blank'
-    ) return;
-
-    if (returnedFromExternalPage) {
-      playerStatus.textContent =
-        'Welcome back. Your NexStream player is still connected; use its play button if playback paused.';
-      returnedFromExternalPage = false;
-    }
-
-    try {
-      nexStreamFrame.contentWindow &&
-        nexStreamFrame.contentWindow.focus();
-    } catch (_) {
-      // Cross-origin focus may be restricted.
-    }
-  }
-
-  // Floating player: move the existing wrapper node (never create a second player).
-  const miniOverlay = document.getElementById('miniPlayerOverlay');
-  const miniMount = document.getElementById('miniPlayerMount');
-  const miniTitle = document.getElementById('miniPlayerTitle');
-  const continueSection = document.getElementById('continueWatchingSection');
-  const continueList = document.getElementById('continueWatchingList');
-  const continueSeeAll = document.getElementById('continueSeeAll');
-  const continueModal = document.getElementById('continueModal');
-  const continueModalGrid = document.getElementById('continueModalGrid');
-  const continueModalClose = document.getElementById('continueModalClose');
-  const miniSubtitle = document.getElementById('miniPlayerSubtitle');
-  const CONTINUE_KEY = 'fs_continue_list';
-  let continueItems = [];
-
-  function saveContinueItems(){ localStorage.setItem(CONTINUE_KEY,JSON.stringify(continueItems.slice(0,15))); }
-  function makeContinueCard(item, modal=false){
-    const card=document.createElement('article');card.className='continue-card';
-    const image=document.createElement('img');image.loading='lazy';image.src=item.backdrop||item.poster||'';image.alt='';
-    const shade=document.createElement('div');shade.className='continue-card-shade';
-    const copy=document.createElement('div');copy.className='continue-card-copy';
-    const title=document.createElement('strong');title.textContent=item.title;
-    const progress=document.createElement('div');progress.className='continue-progress';const fill=document.createElement('i');fill.style.width=Math.max(3,Math.min(98,Number(item.progress)||0))+'%';progress.append(fill);
-    const play=document.createElement('button');play.type='button';play.className='continue-card-play';play.textContent='▶';play.setAttribute('aria-label','Continue '+item.title);
-    const remove=document.createElement('button');remove.type='button';remove.className='continue-card-remove';remove.textContent='×';remove.setAttribute('aria-label','Remove '+item.title);
-    copy.append(title,progress);card.append(image,shade,copy,play,remove);
-    card.addEventListener('click',()=>{if(modal)continueModal.classList.add('hidden');openMovie(item);});
-    play.addEventListener('click',event=>{event.stopPropagation();if(modal)continueModal.classList.add('hidden');openMovie(item);});
-    remove.addEventListener('click',event=>{event.stopPropagation();continueItems=continueItems.filter(x=>String(x.id)!==String(item.id)||x.mediaType!==item.mediaType);saveContinueItems();renderContinueWatching();if(modal)renderContinueModal();});
-    return card;
-  }
-  function renderContinueWatching(){
-    continueList.innerHTML='';
-    continueItems.forEach(item=>continueList.appendChild(makeContinueCard(item)));
-    continueSection.classList.toggle('hidden',continueItems.length===0);
-  }
-  function renderContinueModal(){continueModalGrid.innerHTML='';continueItems.forEach(item=>continueModalGrid.appendChild(makeContinueCard(item,true)));}
-  function addContinueItem(movie,progress=0){
-    if(!movie)return;
-    const key=x=>String(x.id)+':'+(x.mediaType||'movie');
-    const existing=continueItems.find(x=>key(x)===key(movie));
-    const savedProgress=existing?Number(existing.progress)||0:Number(progress)||0;
-    continueItems=continueItems.filter(x=>key(x)!==key(movie));
-    continueItems.unshift({...movie,progress:savedProgress,updatedAt:Date.now()});
-    continueItems=continueItems.slice(0,15);saveContinueItems();renderContinueWatching();
-  }
-  try{
-    continueItems=JSON.parse(localStorage.getItem(CONTINUE_KEY)||'[]');
-    if(!Array.isArray(continueItems))continueItems=[];
-  }catch(_){continueItems=[];}
-  // Remove the old seeded showcase entries. Continue Watching is strictly
-  // populated by titles the viewer explicitly started watching.
-  const realContinueItems=continueItems.filter(item=>item&&!item.showcase);
-  if(realContinueItems.length!==continueItems.length){
-    continueItems=realContinueItems;
-    saveContinueItems();
-  }
-  renderContinueWatching();
-  continueSeeAll?.addEventListener('click',()=>{renderContinueModal();continueModal.classList.remove('hidden');});
-  continueModalClose?.addEventListener('click',()=>continueModal.classList.add('hidden'));
-  continueModal?.addEventListener('click',event=>{if(event.target===continueModal)continueModal.classList.add('hidden');});
-  document.addEventListener('keydown',event=>{if(event.key==='Escape')continueModal?.classList.add('hidden');});
-  // Home category chips scroll to real catalogue sections (no placeholder content).
-  document.querySelectorAll('.home-category-chip[data-home-target]').forEach(chip => {
-    chip.addEventListener('click', () => {
-      document.querySelectorAll('.home-category-chip').forEach(item => item.classList.toggle('active', item === chip));
-      const target = document.getElementById(chip.dataset.homeTarget);
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  });
-
-  const expandMiniPlayer = document.getElementById('expandMiniPlayer');
-  const closeMiniPlayer = document.getElementById('closeMiniPlayer');
-  const miniControls = miniOverlay.querySelector('.mini-player-controls');
-  const miniDragHandle = document.getElementById('miniPlayerDragHandle');
+  // The persistent player is created once in the document and never moved.
+  const persistentPlayer = document.getElementById('persistentPlayer');
+  const playerSlot = document.getElementById('playerSlot');
+  const persistentMiniTitle = document.getElementById('persistentMiniTitle');
+  const persistentMiniSubtitle = document.getElementById('persistentMiniSubtitle');
+  const persistentProgress = document.getElementById('persistentProgress');
+  const persistentPlayPause = document.getElementById('persistentPlayPause');
+  const persistentClose = document.getElementById('persistentClose');
   let playerIsMinimized = false;
   let miniDrag = null;
   let miniPosition = null;
 
-  function clampMiniPosition(left, top) {
-    const rect = miniOverlay.getBoundingClientRect();
-    const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
-    const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
-    return {
-      left: Math.max(8, Math.min(Number(left) || 8, maxLeft)),
-      top: Math.max(8, Math.min(Number(top) || 8, maxTop))
-    };
-  }
-
-  function syncMiniPlayerSurface() {
-    if (!playerIsMinimized) return;
-    const rect = miniMount.getBoundingClientRect();
-    // Keep the SAME live iframe node in its original DOM position. Only
-    // reposition its wrapper over the visible mini-player video window.
-    playerWrap.style.setProperty('position', 'fixed', 'important');
-    playerWrap.style.setProperty('left', rect.left + 'px', 'important');
-    playerWrap.style.setProperty('top', rect.top + 'px', 'important');
-    playerWrap.style.setProperty('width', rect.width + 'px', 'important');
-    playerWrap.style.setProperty('height', rect.height + 'px', 'important');
-    playerWrap.style.setProperty('min-height', '0', 'important');
-    playerWrap.style.setProperty('z-index', '8999', 'important');
-  }
-
-  function resetMiniPlayerSurface() {
-    ['position','left','top','right','bottom','width','height','min-height','z-index'].forEach(name => playerWrap.style.removeProperty(name));
-  }
-
-  function applyMiniPosition(left, top) {
-    miniPosition = clampMiniPosition(left, top);
-    // Use inline !important so the fixed default CSS anchor cannot
-    // override drag coordinates on mobile browsers.
-    miniOverlay.style.setProperty('left', miniPosition.left + 'px', 'important');
-    miniOverlay.style.setProperty('top', miniPosition.top + 'px', 'important');
-    miniOverlay.style.setProperty('right', 'auto', 'important');
-    miniOverlay.style.setProperty('bottom', 'auto', 'important');
-    requestAnimationFrame(syncMiniPlayerSurface);
-  }
-
-  function positionMiniPlayerDefault() {
-    const rect = miniOverlay.getBoundingClientRect();
-    const left = Math.max(8, window.innerWidth - rect.width - 12);
-    const top = Math.max(8, window.innerHeight - rect.height - 92);
-    applyMiniPosition(left, top);
-  }
-
-  function minimizePlayer(destination = 'home') {
-    if (!currentMovie || !views.player.classList.contains('active')) return false;
-    setPlayerFullscreen(false);
-    // Do not detach/reparent the provider iframe: doing so reloads the stream.
-    playerWrap.classList.add('mini-player-floating');
-    miniTitle.textContent = currentMovie.title || 'Now playing';
-    expandMiniPlayer.textContent='▶';
-    miniSubtitle.textContent = 'Continue Watching';
-    continueSection.classList.toggle('hidden',continueItems.length===0);
-    miniOverlay.classList.remove('hidden');
-    playerIsMinimized = true;
-    document.body.classList.add('player-minimized');
-    showView(destination);
-    if (miniPosition) applyMiniPosition(miniPosition.left, miniPosition.top);
-    else requestAnimationFrame(() => { positionMiniPlayerDefault(); syncMiniPlayerSurface(); });
-    return true;
-  }
-
-  function restorePlayer() {
-    if (!playerIsMinimized) return;
-    playerWrap.classList.remove('mini-player-floating');
-    resetMiniPlayerSurface();
-    miniOverlay.classList.add('hidden');
-    playerIsMinimized = false;
-    document.body.classList.remove('player-minimized');
-    showView('player');
-  }
-
-  // Drag from the video surface or the title/subtitle strip. A movement over
-  // 5px is a drag; a smaller pointer gesture is treated as a tap to expand.
-  function beginMiniPointerDrag(event) {
-    if (!playerIsMinimized || event.button > 0) return;
-    if (event.target.closest('button')) return;
-    const rect = miniOverlay.getBoundingClientRect();
-    miniDrag = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      originLeft: rect.left,
-      originTop: rect.top,
-      moved: false
-    };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    event.preventDefault();
-  }
-
-  function moveMiniPointerDrag(event) {
-    if (!miniDrag || event.pointerId !== miniDrag.pointerId) return;
-    const dx = event.clientX - miniDrag.startX;
-    const dy = event.clientY - miniDrag.startY;
-    if (!miniDrag.moved && Math.hypot(dx, dy) > 5) miniDrag.moved = true;
-    if (miniDrag.moved) applyMiniPosition(miniDrag.originLeft + dx, miniDrag.originTop + dy);
-  }
-
-  function endMiniPointerDrag(event) {
-    if (!miniDrag || event.pointerId !== miniDrag.pointerId) return;
-    const wasDrag = miniDrag.moved;
-    miniDrag = null;
-    if (!wasDrag) restorePlayer();
-  }
-
-  // Make the entire floating card a drag surface, not just a narrow handle.
-  // Pointer capture keeps movement responsive even when the finger leaves the card.
-  miniOverlay.addEventListener('pointerdown', beginMiniPointerDrag);
-  miniOverlay.addEventListener('pointermove', moveMiniPointerDrag);
-  miniOverlay.addEventListener('pointerup', endMiniPointerDrag);
-  miniOverlay.addEventListener('pointercancel', endMiniPointerDrag);
-
-  expandMiniPlayer?.addEventListener('click', event => {
-    event.stopPropagation();
-    if(nexStreamActive){restorePlayer();return;}
-    if(videoPlayer.paused){videoPlayer.play().catch(()=>restorePlayer());expandMiniPlayer.textContent='Ⅱ';}
-    else{videoPlayer.pause();expandMiniPlayer.textContent='▶';}
-  });
-  
-  closeMiniPlayer?.addEventListener('click', event => {
-    event.stopPropagation();
-    playerWrap.classList.remove('mini-player-floating');
-    resetMiniPlayerSurface();
-    miniOverlay.classList.add('hidden');
-    playerIsMinimized = false;
-    document.body.classList.remove('player-minimized');
-    miniPosition = null;
-    clearPlayerSource();
-    showView('home');
-  });
-
-  window.addEventListener('resize', () => {
-    if (playerIsMinimized && miniPosition) applyMiniPosition(miniPosition.left, miniPosition.top);
-  });
-
-  videoPlayer.addEventListener('play',()=>{
-    if(currentMovie) addContinueItem(currentMovie,0);
-  });
-
-  videoPlayer.addEventListener('timeupdate',()=>{
-    if(!currentMovie||!Number.isFinite(videoPlayer.duration)||videoPlayer.duration<=0)return;
-    const progress=Math.round(videoPlayer.currentTime/videoPlayer.duration*100);
-    const key=String(currentMovie.id)+':'+(currentMovie.mediaType||'movie');
-    const item=continueItems.find(x=>String(x.id)+':'+(x.mediaType||'movie')===key);
-    if(item&&Math.abs((item.progress||0)-progress)>=2){item.progress=progress;item.updatedAt=Date.now();saveContinueItems();renderContinueWatching();}
-  });
-
-  window.netlabanHandleAndroidBack = () => {
-    // Android Back now enters the real system PiP window instead of creating
-    // the old draggable in-app imitation.
-    if (currentMovie && views.player.classList.contains('active')) {
-      if (document.body.classList.contains('player-fullscreen')) {
-        setPlayerFullscreen(false);
-      }
-      returnedFromExternalPage = true;
-      handleAppReturn();
-      return enterNativePictureInPicture();
-    }
-    // If the system PiP window was already active, leave it to Android.
-    if (document.body.classList.contains('pip-mode')) return true;
-    return false;
-  };
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && nexStreamActive) {
-      returnedFromExternalPage = true;
-    } else if (!document.hidden) {
-      handleAppReturn();
-    }
-  });
-
-  window.addEventListener('focus', handleAppReturn);
-  window.addEventListener('pageshow', handleAppReturn);
-
-  nexStreamFrame.addEventListener('load', () => {
-    // The title was saved on the explicit Watch Now action. Do not reset its
-    // progress here: iframe load is not proof of playback progress. 
-    if (!nexStreamActive) return;
-
-    if (nexStreamLoadTimer) {
-      clearTimeout(nexStreamLoadTimer);
-    }
-
-    playerStatus.textContent =
-      'NexStream player loaded. If an advertisement opens, return to NetLaban; playback may resume in the player.';
-  });
-
-  function clearPlayerSource() {
-    nexStreamActive = false;
-    setNativePipEligible(false);
-    returnedFromExternalPage = false;
-
-    if (nexStreamLoadTimer) {
-      clearTimeout(nexStreamLoadTimer);
-      nexStreamLoadTimer = null;
-    }
-
-    videoPlayer.pause();
-    nexStreamFrame.src = 'about:blank';
-    nexStreamFrame.classList.add('hidden');
-    trailerFrame.src = 'about:blank';
-    trailerFrame.classList.add('hidden');
-
-    if (muxHls) {
-      muxHls.destroy();
-      muxHls = null;
-    }
-
-    videoPlayer.removeAttribute('src');
-    videoPlayer.load();
-  }
-
-
-  async function loadSimilarTitles(movie) {
-    similarTitles.innerHTML = '<p class="catalog-note">Finding similar titles…</p>';
-    try {
-      const data = await API.getSimilar(movie);
-      similarTitles.innerHTML = '';
-      if (!data.results.length) {
-        similarTitles.innerHTML = '<p class="catalog-note">No similar titles found yet.</p>';
-        return;
-      }
-      data.results.slice(0, 12).forEach(item => similarTitles.appendChild(makePosterCard(item)));
-    } catch (_) {
-      similarTitles.innerHTML = '<p class="catalog-note">Similar titles could not be loaded.</p>';
-    }
-  }
-
-  async function loadSeasonEpisodes(seasonNumber) {
-    if (!currentMovie || currentMovie.mediaType !== 'tv') return;
-    selectedSeasonNumber = Number(seasonNumber);
-    selectedEpisodeNumber = 1;
-    seasonSelect.value = String(selectedSeasonNumber);
-    watchNowBtn.textContent = `▶ Play S${selectedSeasonNumber} E1`;
-    seriesEpisodeStatus.textContent = `Loading season ${selectedSeasonNumber} episodes…`;
-    episodeList.innerHTML = '';
-    try {
-      const episodes = await API.getSeasonEpisodes(currentMovie.id, selectedSeasonNumber);
-      if (!currentMovie || currentMovie.mediaType !== 'tv') return;
-      episodeList.innerHTML = '';
-      if (!episodes.length) {
-        seriesEpisodeStatus.textContent = 'No episode list is available for this season.';
-        return;
-      }
-      seriesEpisodeStatus.textContent = `${episodes.length} episode${episodes.length === 1 ? '' : 's'} in season ${selectedSeasonNumber}.`;
-      episodes.forEach(ep => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'episode-card' + (ep.episodeNumber === selectedEpisodeNumber ? ' active' : '');
-        const title = document.createElement('strong');
-        title.textContent = `E${ep.episodeNumber}. ${ep.title}`;
-        const description = document.createElement('span');
-        description.textContent = ep.overview || 'Episode description unavailable.';
-        button.append(title, description);
-        button.onclick = () => {
-          selectedEpisodeNumber = ep.episodeNumber;
-          episodeList.querySelectorAll('.episode-card').forEach(el => el.classList.toggle('active', el === button));
-          watchNowBtn.textContent = `▶ Play S${selectedSeasonNumber} E${selectedEpisodeNumber}`;
-          playerStatus.textContent = `Selected season ${selectedSeasonNumber}, episode ${selectedEpisodeNumber}. Press play to open the episode.`;
-        };
-        episodeList.appendChild(button);
-      });
-    } catch (error) {
-      seriesEpisodeStatus.textContent = 'Could not load this season. Check your connection and try again.';
-    }
-  }
-
-  seasonSelect.addEventListener('change', () => loadSeasonEpisodes(seasonSelect.value));
-
-  async function loadReviews(movie) {
-    const token=++reviewLoadToken;
-    if(reviewChannel) { reviewChannel(); reviewChannel=null; }
-    reviewList.innerHTML=''; reviewStatus.textContent='Loading community comments…';
-    try {
-      const posts=await firebase.getReviews(movie.id,movie.mediaType);
-      if(token!==reviewLoadToken) return;
-      renderReviews(posts);
-      reviewStatus.textContent=posts.length?`${posts.length} community post${posts.length===1?'':'s'}.`:'Be the first to share a review.';
-      reviewChannel=firebase.watchReviews(movie.id,movie.mediaType,updated=>{
-        if(token!==reviewLoadToken) return;
-        renderReviews(updated);
-        reviewStatus.textContent=updated.length?`${updated.length} community post${updated.length===1?'':'s'}.`:'Be the first to share a review.';
-      },()=>{reviewStatus.textContent='Could not refresh community comments.';});
-    } catch(error) { reviewStatus.textContent='Community chat could not load. Check Firebase Firestore setup.'; }
-  }
-
-  function renderReviews(posts) {
-    reviewList.innerHTML = '';
-    const roots = posts.filter(post => !post.parent_id);
-    const replies = posts.filter(post => post.parent_id);
-    if (!roots.length) {
-      reviewList.innerHTML = '<p class="catalog-note">No comments yet.</p>';
-      return;
-    }
-    roots.forEach(post => {
-      const card = document.createElement('article');
-      card.className = 'review-card';
-      const heading = document.createElement('div');
-      heading.className = 'review-heading';
-      const author = document.createElement('strong');
-      author.textContent = post.user_name || 'NetLaban viewer';
-      const date = document.createElement('time');
-      date.textContent = (post.created_at?.toDate ? post.created_at.toDate() : new Date(post.created_at || Date.now())).toLocaleString();
-      heading.append(author, date);
-      const body = document.createElement('p');
-      body.textContent = post.body;
-      card.append(heading, body);
-      replies.filter(reply => reply.parent_id === post.id).forEach(reply => {
-        const replyEl = document.createElement('div');
-        replyEl.className = 'review-reply';
-        const replyAuthor = document.createElement('strong');
-        replyAuthor.textContent = reply.user_name || 'Viewer';
-        const replyBody = document.createElement('p');
-        replyBody.textContent = reply.body;
-        replyEl.append(replyAuthor, replyBody);
-        card.appendChild(replyEl);
-      });
-      const replyBtn = document.createElement('button');
-      replyBtn.type = 'button';
-      replyBtn.className = 'reply-toggle';
-      replyBtn.textContent = '↳ Reply';
-      replyBtn.onclick = () => {
-        if (card.querySelector('.reply-form')) return;
-        const form = document.createElement('form');
-        form.className = 'reply-form';
-        const input = document.createElement('textarea');
-        input.rows = 2;
-        input.maxLength = 1200;
-        input.placeholder = 'Write a reply…';
-        input.required = true;
-        const send = document.createElement('button');
-        send.className = 'action-btn';
-        send.type = 'submit';
-        send.textContent = 'Send reply';
-        form.append(input, send);
-        form.onsubmit = event => submitReview(event, input.value, post.id);
-        card.appendChild(form);
-        input.focus();
-      };
-      card.appendChild(replyBtn);
-      reviewList.appendChild(card);
+  function syncPersistentPlayerFullPosition() {
+    if (!persistentPlayer || !playerSlot || !persistentPlayer.classList.contains('mode-full')) return;
+    const rect = playerSlot.getBoundingClientRect();
+    Object.assign(persistentPlayer.style, {
+      left: rect.left + 'px',
+      top: rect.top + 'px',
+      width: rect.width + 'px',
+      height: rect.height + 'px'
     });
   }
 
-  async function submitReview(event, body, parentId=null) {
-    event.preventDefault();
-    const content=String(body||'').trim(); if(!content||!currentMovie) return;
-    const user=firebaseUser;
-    if(!user) { showToast('Please log in to post.'); return; }
-    const button=event.submitter||reviewSubmit; if(button) button.disabled=true;
-    try {
-      await firebase.addReview({
-        movie_id:String(currentMovie.id), media_type:currentMovie.mediaType,
-        movie_title:currentMovie.title, user_id:user.uid,
-        user_name:user.displayName||currentProfile?.name||'NetLaban viewer',
-        body:content, parent_id:parentId||null
-      });
-      if(!parentId) reviewText.value='';
-      showToast(parentId?'Reply posted':'Comment posted');
-    } catch(error) { showToast(error.message||'Could not post. Check Firestore rules.'); }
-    finally { if(button) button.disabled=false; }
+  function clampPersistentPosition(left, top) {
+    const rect = persistentPlayer.getBoundingClientRect();
+    return {
+      left: Math.max(8, Math.min(left, window.innerWidth - rect.width - 8)),
+      top: Math.max(8, Math.min(top, window.innerHeight - rect.height - 8))
+    };
   }
 
-  reviewForm.addEventListener('submit', event => submitReview(event, reviewText.value));
-
-  async function openMovie(movie) {
-    if (playerIsMinimized) {
-      // Opening a different title intentionally replaces the current stream.
-      playerWrap.classList.remove('mini-player-floating');
-      resetMiniPlayerSurface();
-      miniOverlay.classList.add('hidden');
+  function setPersistentPlayerMode(mode) {
+    if (!currentMovie || !persistentPlayer) return;
+    if (mode === 'mini') {
+      persistentPlayer.classList.remove('mode-full');
+      persistentPlayer.classList.add('mode-mini');
+      playerIsMinimized = true;
+      persistentMiniTitle.textContent = currentMovie.title || 'Now playing';
+      persistentMiniSubtitle.textContent = currentMovie.mediaType === 'tv' ? 'Series · Continue watching' : 'Movie · Continue watching';
+      persistentPlayer.style.left = '';
+      persistentPlayer.style.top = '';
+      persistentPlayer.style.width = '';
+      persistentPlayer.style.height = '';
+      if (miniPosition) {
+        const p = clampPersistentPosition(miniPosition.left, miniPosition.top);
+        persistentPlayer.style.left = p.left + 'px';
+        persistentPlayer.style.top = p.top + 'px';
+      }
+    } else {
+      persistentPlayer.classList.remove('mode-mini');
+      persistentPlayer.classList.add('mode-full');
       playerIsMinimized = false;
-      document.body.classList.remove('player-minimized');
-      clearPlayerSource();
+      persistentPlayer.style.left = '';
+      persistentPlayer.style.top = '';
+      persistentPlayer.style.width = '';
+      persistentPlayer.style.height = '';
+      requestAnimationFrame(syncPersistentPlayerFullPosition);
     }
+  }
+
+  function closePlayer() {
+    if (reviewChannel) { reviewChannel(); reviewChannel = null; }
+    clearPlayerSource();
+    persistentPlayer.classList.remove('mode-mini', 'mode-full');
+    persistentPlayer.classList.add('player-hidden');
+    playerIsMinimized = false;
+    miniPosition = null;
+    showView('home');
+  }
+
+  persistentPlayer.classList.remove('player-hidden');
+  persistentPlayer.classList.add('mode-full');
+  window.addEventListener('resize', () => {
+    if (playerIsMinimized) {
+      setPersistentPlayerMode('full');
+    }
+    persistentPlayer.classList.remove('player-hidden');
     currentMovie = movie;
     selectedSeasonNumber = 1;
     selectedEpisodeNumber = 1;
@@ -1270,6 +830,7 @@
     episodeList.innerHTML = '';
     similarTitles.innerHTML = '';
     clearPlayerSource();
+    setPersistentPlayerMode('full');
 
     videoPlayer.classList.add('hidden');
     nexStreamFrame.classList.add('hidden');
@@ -1539,11 +1100,8 @@
 
   backBtn.onclick = () => {
     if (reviewChannel) { reviewChannel(); reviewChannel = null; }
-    if (currentMovie) {
-      enterNativePictureInPicture();
-    } else {
-      showView('home');
-    }
+    if (currentMovie) showView('home');
+    else showView('home');
   };
 
   // Initialize
