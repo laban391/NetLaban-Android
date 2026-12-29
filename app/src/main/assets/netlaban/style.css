@@ -1912,3 +1912,20 @@ body.auth-pending .auth-startup{position:fixed;inset:0;z-index:20000;display:fle
 .auth-startup-mark{width:62px;height:62px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(135deg,#ffb347,#ff6b6b);font-size:27px;box-shadow:0 12px 40px #ff6b6b44;}
 .auth-startup strong{font-size:22px;letter-spacing:3px;font-weight:800;}
 .auth-startup span{font-size:13px;color:#aeb8d3;}
+
+
+/* Fullscreen cinematic crop: zoom the embedded 16:9 stream to fill wide landscape screens.
+   The wrapper clips the zoomed iframe, giving the video softly rounded corners. */
+body.player-fullscreen #persistentPlayer.mode-full .player-wrap {
+  border-radius:18px !important;
+  overflow:hidden !important;
+}
+body.player-fullscreen #persistentPlayer.mode-full iframe {
+  transform:scale(1.28) !important;
+  transform-origin:center center !important;
+  border-radius:18px !important;
+}
+body.player-fullscreen #persistentPlayer.mode-full video {
+  object-fit:cover !important;
+  border-radius:18px !important;
+}
