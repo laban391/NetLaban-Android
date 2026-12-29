@@ -1621,3 +1621,19 @@ body.player-minimized .mini-player-drag-handle{
 #persistentPlayer.mode-full .persistent-progress-track,#persistentPlayer.mode-full .persistent-mini-controls{display:none}
 #persistentPlayer.mode-mini{cursor:grab}
 #persistentPlayer.mode-mini:active{cursor:grabbing}
+
+/* Keep the movie detail actions above the fixed persistent player layer.
+   The player is fixed over #playerSlot; its stacking context must not swallow
+   Watch Now, Full screen, season, or detail controls below that slot. */
+#view-player .player-links,
+#view-player .detail-info {
+  position: relative;
+  z-index: 31;
+}
+#view-player .detail-info .detail-actions,
+#view-player .detail-info button,
+#view-player .detail-info select {
+  position: relative;
+  z-index: 32;
+  pointer-events: auto;
+}
