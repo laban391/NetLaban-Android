@@ -1033,7 +1033,7 @@
     showView('player');
 
     // TMDB titles start directly in the Codespecters player when selected.
-    if (isNexStreamEligible) watchNowBtn.click();
+    if (isNexStreamEligible) startPlayback();
 
     if (movie.source !== 'mux') {
       try {
@@ -1089,7 +1089,7 @@
     }
   }
 
-  watchNowBtn.addEventListener('click', () => {
+  function startPlayback() {
     if (!currentMovie) return;
     // Stop any still-pending TMDB detail/trailer response from replacing the selected provider.
     ++playerActionVersion;
@@ -1188,7 +1188,8 @@
       playerStatus.textContent =
         'Video playback failed. Check the Mux asset and playback ID.';
     };
-  });
+  }
+  watchNowBtn.addEventListener('click', startPlayback);
 
   favBtn.onclick = () => {
     if (!currentMovie) return;
