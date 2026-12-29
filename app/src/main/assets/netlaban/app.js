@@ -700,6 +700,8 @@
   if (window.IframeShield &&
       typeof window.IframeShield.allowDomain === 'function') {
     window.IframeShield.allowDomain('api.codespecters.com');
+    window.IframeShield.allowDomain('youtube-nocookie.com');
+    window.IframeShield.allowDomain('player.vimeo.com');
     window.IframeShield.allowDomain('image.tmdb.org');
     window.IframeShield.allowDomain('api.themoviedb.org');
   }
