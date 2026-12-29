@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a0a0a">
   <title>NetLaban</title>
   <link rel="icon" type="image/png" href="icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">  <link rel="stylesheet" href="style.css?v=side-auto-hide-player-controls-20261229">
+  <link rel="preconnect" href="https://fonts.googleapis.com">  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">  <link rel="stylesheet" href="style.css?v=player-controls-fully-hidden-20261229">
   <script src="https://cdn.jsdelivr.net/npm/@jojin1709/iframe-shield/dist/iframe-shield.min.js"></script>
 </head>
 <body class="auth-locked">
@@ -334,7 +334,7 @@
   });
   window.NETLABAN_FIREBASE_READY.then(() => {
     const appScript = document.createElement("script");
-    appScript.src = "app.js?v=watchlist-player-controls-20261229";
+    appScript.src = "app.js?v=player-controls-fully-hidden-20261229";
     appScript.onerror = () => {
       const status = document.getElementById("playerStatus");
       if (status) status.textContent = "NetLaban could not load its app logic. Refresh the page and try again.";
