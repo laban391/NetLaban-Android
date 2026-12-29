@@ -729,6 +729,14 @@
   let selectedSeasonNumber = 1;
   let selectedEpisodeNumber = 1;
 
+  function setNativePipEligible(active) {
+    try {
+      if (window.NetLabanNative && typeof window.NetLabanNative.setPipEligible === 'function') {
+        window.NetLabanNative.setPipEligible(Boolean(active));
+      }
+    } catch (_) {}
+  }
+
   function handleAppReturn() {
     if (
       !nexStreamActive ||
@@ -804,6 +812,7 @@
   });
 
   function clearPlayerSource() {
+    setNativePipEligible(false);
     nexStreamActive = false;
     returnedFromExternalPage = false;
 
@@ -1153,6 +1162,7 @@
             : 'Connecting to Codespecters…';
 
         nexStreamActive = true;
+        setNativePipEligible(true);
         nexStreamFrame.src = requestedSrc;
 
         nexStreamLoadTimer = setTimeout(() => {
@@ -1170,6 +1180,7 @@
         return;
       }
       videoPlayer.classList.remove('hidden');
+      setNativePipEligible(true);
 
       const streamUrl =
         `https://stream.mux.com/${encodeURIComponent(selectedMovie.playbackId)}.m3u8`;
