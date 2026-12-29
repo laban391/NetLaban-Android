@@ -431,12 +431,12 @@
     }
   }
 
-  // Unified category catalogue with infinite scrolling.
+  // Unified category catalogue with compact category dropdown and infinite scrolling.
   const catalogGrid = document.getElementById('catalogGrid');
   const catalogStatus = document.getElementById('catalogStatus');
-  const homeCategoryChips = document.querySelectorAll('.home-category-chip');
+  const homeCategorySelect = document.getElementById('homeCategorySelect');
 
-  let activeCategory = 'trending';
+  let activeCategory = homeCategorySelect?.value || 'trending';
   let catalogPage = 1;
   let catalogTotalPages = 1;
   let catalogLoading = false;
@@ -478,25 +478,17 @@
     }
   }
 
-  function selectCatalogueCategory(category, selectedChip) {
-    activeCategory = category;
+  function selectCatalogueCategory(category) {
+    activeCategory = category || 'trending';
     catalogRequestToken++;
     catalogLoading = false;
     catalogPage = 1;
     catalogTotalPages = 1;
-    homeCategoryChips.forEach(chip => {
-      const active = chip === selectedChip;
-      chip.classList.toggle('active', active);
-      chip.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
     loadCatalogue(false);
   }
 
-  homeCategoryChips.forEach(chip => {
-    chip.addEventListener('click', () => {
-      selectCatalogueCategory(chip.dataset.category || 'trending', chip);
-    });
-    chip.setAttribute('aria-pressed', chip.classList.contains('active') ? 'true' : 'false');
+  homeCategorySelect?.addEventListener('change', () => {
+    selectCatalogueCategory(homeCategorySelect.value);
   });
 
   let catalogueScrollTick = false;
