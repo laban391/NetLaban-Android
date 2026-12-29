@@ -723,7 +723,7 @@
   nexStreamFrame.src = 'about:blank';
 
   const NEXSTREAM_API_KEY =
-    'nx_c37e0f54bcf98203abdab2d0f9edbdbe';
+    'nx_54a5057e383853c9f8d5e78702195590';
 
   let currentMovie = null;
   // Invalidates pending catalogue/trailer requests when the viewer explicitly starts playback.
