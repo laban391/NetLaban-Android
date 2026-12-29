@@ -51,6 +51,19 @@ const API = (() => {
     return list('/discover/movie',page,{sort_by:'popularity.desc',include_adult:false,with_genres:genreId});
   }
 
+  const movieGenreIds = {
+    action:28, adventure:12, animation:16, comedy:35, crime:80,
+    documentary:99, drama:18, family:10751, fantasy:14, history:36,
+    horror:27, music:10402, mystery:9648, romance:10749, scifi:878,
+    thriller:53, war:10752, western:37
+  };
+  const tvGenreIds = {
+    action:10759, animation:16, comedy:35, crime:80, documentary:99,
+    drama:18, family:10751, kids:10762, mystery:9648, news:10763,
+    reality:10764, scifi:10765, soap:10766, talk:10767,
+    war:10768, western:37
+  };
+
   async function discoverCategory(category='trending',page=1) {
     switch (category) {
       case 'movies':
@@ -66,8 +79,24 @@ const API = (() => {
       case 'documentaries':
         return list('/discover/movie',page,{sort_by:'popularity.desc',include_adult:false,with_genres:99});
       case 'trending':
-      default:
         return list('/trending/all/week',page);
+      default: {
+        if (!category.startsWith('genre-')) return list('/trending/all/week',page);
+        const genre = category.slice(6);
+        const requests = [];
+        if (movieGenreIds[genre]) requests.push(list('/discover/movie',page,{sort_by:'popularity.desc',include_adult:false,with_genres:movieGenreIds[genre]}));
+        if (tvGenreIds[genre]) requests.push(list('/discover/tv',page,{sort_by:'popularity.desc',include_adult:false,with_genres:tvGenreIds[genre]}));
+        if (!requests.length) return {results:[],page,totalPages:1,totalResults:0};
+        const results = await Promise.all(requests);
+        const merged = results.flatMap(item=>item.results)
+          .sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0));
+        return {
+          results:merged,
+          page,
+          totalPages:Math.max(...results.map(item=>item.totalPages)),
+          totalResults:results.reduce((sum,item)=>sum+item.totalResults,0)
+        };
+      }
     }
   }
 
