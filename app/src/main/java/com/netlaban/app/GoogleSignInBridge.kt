@@ -6,7 +6,8 @@ import android.webkit.WebView
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
-import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.launch
@@ -16,7 +17,7 @@ class GoogleSignInBridge(private val activity: Activity, private val webView: We
     @JavascriptInterface
     fun signIn(requestId: String) {
         activity.runOnUiThread {
-            activity.lifecycleScope.launch {
+            CoroutineScope(Dispatchers.Main).launch {
                 try {
                     val option = GetGoogleIdOption.Builder()
                         .setServerClientId("168780036191-jrhidi5r9qmu898cffs6ns68kftbqr0l.apps.googleusercontent.com")
