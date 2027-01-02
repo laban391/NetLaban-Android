@@ -2122,3 +2122,22 @@ body.player-fullscreen #persistentPlayer.mode-full video {
   #view-home #catalogGrid { grid-template-columns:repeat(5,minmax(0,1fr)); }
   #view-home .featured-hero { height:clamp(180px,24vh,250px); }
 }
+
+
+/* Keep every existing featured-slide detail visible; compact rather than hide it. */
+#view-home .featured-desc {
+  display:block;
+  font-size:.58rem;
+  line-height:1.2;
+  margin-bottom:2px;
+  max-width:95%;
+}
+.bottom-nav {
+  border-top:1px solid rgba(180,135,255,.25);
+  background:linear-gradient(135deg,rgba(25,15,43,.96),rgba(8,9,19,.97));
+  box-shadow:0 -8px 28px rgba(0,0,0,.3),0 0 18px rgba(127,73,255,.08);
+}
+.bottom-nav .nav-btn.active {
+  color:#ff9a24;
+  text-shadow:0 0 12px rgba(255,145,25,.42);
+}
