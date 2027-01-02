@@ -343,7 +343,7 @@
       heroDesc.textContent = movie.desc || 'A story worth discovering.';
       const backdrop = movie.backdrop || movie.poster;
       if (backdrop) {
-        hero.style.backgroundImage = `linear-gradient(90deg,rgba(5,7,12,.98) 0%,rgba(5,7,12,.72) 48%,rgba(5,7,12,.12) 100%),url("${backdrop}")`;
+        hero.style.backgroundImage = `linear-gradient(90deg,rgba(5,7,12,.62) 0%,rgba(5,7,12,.30) 42%,rgba(5,7,12,.04) 100%),url("${backdrop}")`;
         hero.classList.add('has-image');
       }
       heroPlay.textContent = '▶ Play Now';
