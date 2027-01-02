@@ -1928,3 +1928,197 @@ body.player-fullscreen #persistentPlayer.mode-full video {
   object-fit:contain !important;
   border-radius:18px !important;
 }
+
+
+/* ===== NetLaban compact cinema home redesign — visual-only overrides ===== */
+/* Preserve all existing screens, controls, data and interactions.
+   These overrides only restyle the home catalogue presentation. */
+:root {
+  --accent:#ff941f;
+  --netlaban-violet:#9b62ff;
+}
+#view-home {
+  background:
+    radial-gradient(ellipse at 5% 22%,rgba(255,112,25,.10),transparent 32%),
+    radial-gradient(ellipse at 92% 8%,rgba(139,78,255,.15),transparent 35%);
+}
+#view-home .hero-header {
+  padding:calc(7px + env(safe-area-inset-top)) 13px 5px;
+}
+#view-home .brand-row {
+  min-height:34px;
+  align-items:center;
+}
+#view-home .logo {
+  color:#f5f1ff;
+  font-size:1.22rem;
+  letter-spacing:-.7px;
+}
+#view-home .logo span:last-child {
+  color:#ff8e24;
+}
+#view-home .brand-mark {
+  color:#ff941f;
+  text-shadow:0 0 15px rgba(255,125,20,.45);
+}
+#view-home .home-kicker {
+  color:#b7a8d6;
+  font-size:.55rem;
+  letter-spacing:1.35px;
+}
+#view-home .home-search-box {
+  min-height:39px;
+  margin-top:7px;
+  border:1px solid rgba(178,128,255,.34);
+  border-radius:24px;
+  background:linear-gradient(120deg,rgba(34,22,58,.88),rgba(15,17,34,.9));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 5px 18px rgba(0,0,0,.18);
+}
+#view-home .home-category-picker {
+  gap:8px;
+  padding:4px 13px 8px;
+  background:transparent;
+}
+#view-home .home-category-picker label {
+  font-size:.68rem;
+  color:#c3b4df;
+}
+#view-home #homeCategorySelect {
+  min-height:35px;
+  padding-left:12px;
+  border-radius:20px;
+  border-color:rgba(169,112,255,.4);
+  background:linear-gradient(120deg,rgba(36,23,61,.96),rgba(17,18,36,.96));
+  font-size:.76rem;
+}
+#view-home .category-select-arrow { color:#ff9b2f; }
+#view-home .featured-hero {
+  min-height:clamp(142px,22vh,190px);
+  height:clamp(142px,22vh,190px);
+  margin:2px 12px 10px;
+  border-radius:18px;
+  border:1px solid rgba(174,119,255,.48);
+  box-shadow:0 10px 26px rgba(0,0,0,.32),0 0 18px rgba(129,76,255,.10);
+  background-position:center 30%;
+}
+#view-home .featured-hero.has-image {
+  background-size:cover;
+  background-position:center 30%;
+}
+#view-home .featured-shade {
+  background:linear-gradient(90deg,rgba(5,5,16,.94),rgba(7,7,19,.70) 48%,rgba(8,7,18,.12)),linear-gradient(0deg,rgba(4,4,12,.68),transparent 68%);
+}
+#view-home .featured-copy {
+  max-width:78%;
+  padding:13px 14px 27px;
+}
+#view-home .featured-eyebrow {
+  margin-bottom:4px;
+  color:#ffae43;
+  font-size:.52rem;
+  letter-spacing:1.5px;
+}
+#view-home .featured-copy h2 {
+  margin-bottom:5px;
+  font-size:clamp(1.05rem,4.7vw,1.55rem);
+  line-height:1.04;
+}
+#view-home .featured-copy p:not(.featured-eyebrow) {
+  margin-bottom:4px;
+  font-size:.65rem;
+  line-height:1.3;
+}
+#view-home .featured-desc { display:none; }
+#view-home .featured-actions { gap:6px; }
+#view-home .featured-play,
+#view-home .featured-watchlist {
+  margin-top:4px;
+  padding:7px 11px;
+  border-radius:20px;
+  font-size:.66rem;
+}
+#view-home .featured-play {
+  background:linear-gradient(110deg,#ffae24,#f05b19);
+  box-shadow:0 4px 14px rgba(255,116,22,.24);
+}
+#view-home .featured-watchlist {
+  border:1px solid rgba(255,255,255,.35);
+  background:rgba(20,14,35,.56);
+  color:#fff;
+}
+#view-home .featured-dots {
+  right:13px;
+  bottom:10px;
+  gap:5px;
+}
+#view-home .featured-dots i {
+  width:7px;
+  height:7px;
+  background:#8d7ba9;
+}
+#view-home .featured-dots i.active {
+  width:19px;
+  border-radius:8px;
+  background:#ff9a24;
+  box-shadow:0 0 9px rgba(255,145,25,.7);
+}
+#view-home .catalog-section {
+  margin-top:0;
+  padding-bottom:14px;
+}
+#view-home #catalogGrid {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:7px;
+  padding:3px 12px 12px;
+}
+#view-home #catalogGrid .poster-card {
+  min-width:0;
+  flex-basis:auto;
+}
+#view-home #catalogGrid .poster-card img {
+  width:100%;
+  aspect-ratio:2/3;
+  border-radius:9px;
+  border:1px solid rgba(173,126,255,.35);
+  box-shadow:0 4px 12px rgba(0,0,0,.3);
+}
+#view-home #catalogGrid .poster-card .pc-title {
+  margin-top:4px;
+  color:#e8e1f5;
+  font-size:clamp(.56rem,2.1vw,.68rem);
+  line-height:1.12;
+  font-weight:600;
+  -webkit-line-clamp:1;
+}
+#view-home #catalogStatus {
+  padding:0 12px 8px;
+  font-size:.68rem;
+}
+#view-home .continue-section {
+  margin:5px 0 8px;
+}
+#view-home .continue-heading {
+  padding-left:13px;
+  padding-right:13px;
+}
+#view-home .continue-heading h2 {
+  font-size:.9rem;
+}
+#view-home .bottom-nav { 
+  border-top:1px solid rgba(180,135,255,.25);
+  background:linear-gradient(135deg,rgba(25,15,43,.96),rgba(8,9,19,.97));
+  box-shadow:0 -8px 28px rgba(0,0,0,.3),0 0 18px rgba(127,73,255,.08);
+}
+#view-home ~ .bottom-nav .nav-btn.active {
+  color:#ff9a24;
+  text-shadow:0 0 12px rgba(255,145,25,.42);
+}
+@media(max-width:360px) {
+  #view-home #catalogGrid { gap:5px; padding-left:9px; padding-right:9px; }
+  #view-home .featured-copy { max-width:84%; }
+  #view-home .featured-copy h2 { font-size:1rem; }
+}
+@media(min-width:600px) {
+  #view-home #catalogGrid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  #view-home .featured-hero { height:clamp(180px,24vh,250px); }
+}
